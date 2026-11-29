@@ -87,7 +87,9 @@ final class ReminderCenter {
             screenLocked: screenLocked,
             cardVisible: cards.isVisible,
             hasCandidate: candidate != nil)
-        guard case .show = ReminderPolicy.decide(ctx, s.reminders, calendar: s.calendar), let item = candidate else { return }
+        let decision = ReminderPolicy.decide(ctx, s.reminders, calendar: s.calendar)
+        if state.reminderDecision != decision { state.reminderDecision = decision }
+        guard case .show = decision, let item = candidate else { return }
         state.recordPrompt(item, reminder: true)
         cards.showReminder(itemID: item.id)
     }

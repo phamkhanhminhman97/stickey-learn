@@ -13,6 +13,7 @@ struct NoteActions {
     var toggleStudy: () -> Void = {}
     var explain: () -> Void = {}
     var studyNow: () -> Void = {}
+    var showSchedule: () -> Void = {}
 }
 
 /// Trạng thái hiện trên thanh tiêu đề và chân của một sticky.
@@ -70,7 +71,8 @@ struct NoteFooter: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "graduationcap.fill")
-            Text("\(chrome.itemCount) cụm · \(chrome.dueCount) đến hạn")
+            Button("\(chrome.itemCount) cụm · \(chrome.dueCount) đến hạn") { chrome.actions.showSchedule() }
+                .help("Xem lịch nhắc: cụm nào được nhắc lúc nào")
             Spacer()
             Button("Giải thích dòng") { chrome.actions.explain() }
             Button("Học ngay") { chrome.actions.studyNow() }

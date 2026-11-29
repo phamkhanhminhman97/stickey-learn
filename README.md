@@ -31,10 +31,11 @@ Cần macOS 14 trở lên, bộ công cụ dòng lệnh Swift (không cần Xcod
 | Hỏi cách nói tiếng Anh | Gõ ý bằng tiếng Việt, bấm ⌘L |
 | Học ngay | ⌥⌘S hoặc nút "Học ngay" ở chân ghi chú: 5 thẻ đến hạn (hoặc cụm mới) |
 | Chấm thẻ | Cụm đã học: gõ cụm tiếng Anh rồi Enter (ô trống hoặc nút "Không nhớ" = không nhớ). App tự chấm: đúng hết → Nhớ, chỉ sai chữ nhỏ (thiếu `-s`, mạo từ, giới từ, gõ nhầm một chữ cái) → Khó, còn lại → Quên; Enter lần nữa để nhận, hoặc phím 1 Quên, 2 Khó, 3 Nhớ, 4 Dễ để chấm khác. Cụm mới: tự chấm bằng phím 1–4. Mỗi nút ghi sẵn sau bao lâu thẻ quay lại |
+| Xem cụm nào được nhắc lúc nào | Bấm dòng "… cụm · … đến hạn" ở chân ghi chú, hoặc Học > Lịch nhắc… (⌥⌘R), hoặc biểu tượng ở thanh menu. Màn hình cho biết lần nhắc tới, vì sao chưa nhắc ngay, và thứ tự các cụm sắp nhắc |
 | Tạm dừng nhắc | Biểu tượng ở thanh menu > Tạm dừng nhắc (1 giờ, 3 giờ, hết hôm nay) |
 | Nhập từ Stickies | Ghi chú > Nhập từ Stickies…, hoặc dán clipboard thành ghi chú mới |
 
-Nhắc học mặc định: tối đa 8 lần mỗi ngày, cách nhau ít nhất 45 phút, từ 06:00 đến 22:45, không nhắc khi bạn vắng máy hơn 5 phút, vừa quay lại dưới 2 phút, đang gõ, hoặc màn hình khoá. Chỉnh trong Cài đặt.
+Nhắc học mặc định: tối đa 8 lần mỗi ngày, cách nhau ít nhất 45 phút, từ 06:00 đến 22:45, không nhắc khi bạn vắng máy hơn 5 phút, vừa quay lại dưới 2 phút, đang gõ, hoặc màn hình khoá. Thời gian dưới nút chấm (ví dụ "Quên · 10 phút") là lúc cụm đến hạn; thẻ chỉ hiện ở lần nhắc kế tiếp sau đó, nên có thể muộn hơn. Cài đặt có ba mức nhắc sẵn (Ít, Vừa, Nhiều), giờ nhắc, số cụm mới mỗi ngày; phần còn lại nằm trong "Nâng cao".
 
 ### Nhập từ Stickies
 
@@ -47,12 +48,12 @@ macOS chặn app khác đọc dữ liệu của Stickies. Nếu "Nhập từ Sti
 ## Phát triển
 
 ```sh
-sh scripts/test.sh   # 78 test
+sh scripts/test.sh   # 83 test
 ```
 
 Bộ công cụ dòng lệnh trên máy này nạp plugin macro `TestingMacros` chập chờn: đo ngày 29/11/2026, biên dịch lại test thất bại khoảng một nửa số lần (4/8 ở chế độ mặc định, 4/8 với `-j 1`), không liên quan tới mã. `scripts/test.sh` tự thử lại biên dịch tối đa 10 lần (chỉ khi lỗi duy nhất là plugin), rồi chạy test bằng `--skip-build`. Cũng vì bộ công cụ này thiếu plugin `SwiftUIMacros`, mã dùng `@Local` (xem `UI/Local.swift`) thay cho `@State`.
 
-Cấu trúc: `Core/` là phần không phụ thuộc giao diện và có test (đọc ghi chú thành cụm, lịch ôn, chính sách nhắc, tự chấm câu trả lời ở thẻ Việt → Anh, lưu trữ, gọi AI qua proxy, prompt); `UI/` là AppKit và SwiftUI.
+Cấu trúc: `Core/` là phần không phụ thuộc giao diện và có test (đọc ghi chú thành cụm, lịch ôn, chính sách nhắc, đoán trước lịch nhắc, tự chấm câu trả lời ở thẻ Việt → Anh, lưu trữ, gọi AI qua proxy, prompt); `UI/` là AppKit và SwiftUI.
 
 ## Giới hạn đã biết
 

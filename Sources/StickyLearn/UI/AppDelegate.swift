@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     private let allNotesMenu = NSMenu()
     private var settingsWindow: NSWindow?
     private var itemsWindow: NSWindow?
+    private var scheduleWindow: NSWindow?
     private var observers: [NSObjectProtocol] = []
 
     // MARK: Khởi động và thoát
@@ -78,7 +79,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
                 self?.state.setStudy(id, !n.studyEnabled)
             },
             explain: { [weak self] in self?.explain(noteID: id) },
-            studyNow: { [weak self] in self?.cards.startSession(near: self?.controllers[id]?.window?.frame) })
+            studyNow: { [weak self] in self?.cards.startSession(near: self?.controllers[id]?.window?.frame) },
+            showSchedule: { [weak self] in self?.showSchedule(nil) })
     }
 
     func openNote(_ id: UUID) {
@@ -233,6 +235,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
                 state: state,
                 onImportStickies: { [weak self] in self?.importStickies(nil) },
                 onRemindNow: { [weak self] in self?.reminders.remindNow() },
+                onShowSchedule: { [weak self] in self?.showSchedule(nil) },
                 onChanged: { [weak self] in self?.applySettings() })
             let w = NSWindow(contentViewController: NSHostingController(rootView: view))
             w.title = "Cài đặt StickyLearn"
@@ -243,6 +246,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         }
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.makeKeyAndOrderFront(nil)
+        // Không để ô giờ nhắc nhận focus sẵn: gõ nhầm phím sẽ đổi giờ nhắc.
+        DispatchQueue.main.async { [weak self] in self?.settingsWindow?.makeFirstResponder(nil) }
     }
 
     @objc func showItems(_ sender: Any?) {
@@ -257,6 +262,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         }
         NSApp.activate(ignoringOtherApps: true)
         itemsWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    @objc func showSchedule(_ sender: Any?) {
+        if scheduleWindow == nil {
+            let view = ScheduleView(
+                state: state,
+                onStudyNow: { [weak self] in self?.cards.startSession() },
+                onRemindNow: { [weak self] in self?.reminders.remindNow() },
+                onOpenSettings: { [weak self] in self?.showSettings(nil) })
+            let w = NSWindow(contentViewController: NSHostingController(rootView: view))
+            w.title = "Lịch nhắc"
+            w.styleMask = [.titled, .closable, .miniaturizable]
+            w.isReleasedWhenClosed = false
+            w.center()
+            scheduleWindow = w
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        scheduleWindow?.makeKeyAndOrderFront(nil)
     }
 
     private func applySettings() {
@@ -389,6 +412,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         let studyItem = NSMenuItem()
         let study = NSMenu(title: "Học")
         study.addItem(menuItem("Học ngay", #selector(studyNowAction(_:)), "s", [.command, .option]))
+        study.addItem(menuItem("Lịch nhắc…", #selector(showSchedule(_:)), "r", [.command, .option]))
         study.addItem(menuItem("Giải thích dòng / nói tiếng Anh thế nào", #selector(explainAction(_:)), "l"))
         study.addItem(menuItem("Bật hoặc tắt học cho ghi chú này", #selector(toggleStudyAction(_:)), "l", [.command, .option]))
         study.addItem(.separator())
@@ -487,10 +511,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         m.removeAllItems()
         let c = state.counts()
         m.addItem(menuItem("Học ngay · \(c.due) đến hạn, \(c.fresh) mới", #selector(studyNowAction(_:))))
+        m.addItem(menuItem("Lịch nhắc…", #selector(showSchedule(_:))))
         m.addItem(menuItem("Ghi chú mới", #selector(newNoteAction(_:))))
         m.addItem(menuItem("Ghi chú học mới", #selector(newStudyNoteAction(_:))))
         m.addItem(.separator())
-        let info = NSMenuItem(title: state.reminderStatusText(), action: nil, keyEquivalent: "")
+        var infoText = state.reminderStatusText()
+        if state.settings.reminders.enabled, state.pausedUntil == nil, let next = state.upcomingReminders(limit: 1).first {
+            infoText = "Lần nhắc tới: " + state.reminderTimeText(next.at)
+        }
+        let info = NSMenuItem(title: infoText, action: nil, keyEquivalent: "")
         info.isEnabled = false
         m.addItem(info)
         let pause = NSMenu()

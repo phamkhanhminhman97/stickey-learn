@@ -34,6 +34,8 @@ final class AppState: ObservableObject {
     @Published private(set) var data: AppData
     @Published private(set) var aiStatus: AIStatus = .unknown
     @Published private(set) var generating: Set<UUID> = []
+    /// Kết quả lần xét nhắc gần nhất (15 giây một lần): có thì Lịch nhắc nói được vì sao chưa nhắc.
+    @Published var reminderDecision: ReminderDecision?
     let loadMessage: String?
     private(set) var isTerminating = false
 
@@ -287,6 +289,34 @@ final class AppState: ObservableObject {
     var pausedUntil: Date? {
         guard let p = data.runtime.pausedUntil, p > Date() else { return nil }
         return p
+    }
+
+    /// Các lần nhắc tự động sắp tới, để màn hình Lịch nhắc cho biết cụm nào được nhắc khi nào.
+    func upcomingReminders(limit: Int = 12, now: Date = Date()) -> [ReminderPreview.Slot] {
+        ReminderPreview.upcoming(items: data.items, now: now, lastPromptAt: data.runtime.lastPromptAt,
+                                 promptsToday: promptsToday, newPromptsToday: today.get("newPrompts"),
+                                 pausedUntil: pausedUntil, cooldown: data.runtime.itemCooldown,
+                                 settings: settings.reminders, calendar: settings.calendar, limit: limit)
+    }
+
+    /// "21:28", "mai 06:00", "02/12 06:00" theo múi giờ trong Cài đặt.
+    func reminderTimeText(_ date: Date, now: Date = Date()) -> String {
+        let cal = settings.calendar
+        let f = DateFormatter()
+        f.timeZone = settings.timeZone
+        if date <= now { return "bây giờ" }
+        // Làm tròn lên phút: 21:27:58 hiện là 21:28, không hứa sớm hơn lúc thẻ có thể hiện.
+        let d = Date(timeIntervalSinceReferenceDate: (date.timeIntervalSinceReferenceDate / 60).rounded(.up) * 60)
+        if cal.isDate(d, inSameDayAs: now) {
+            f.dateFormat = "HH:mm"
+            return f.string(from: d)
+        }
+        f.dateFormat = "HH:mm"
+        if let tomorrow = cal.date(byAdding: .day, value: 1, to: now), cal.isDate(d, inSameDayAs: tomorrow) {
+            return "mai " + f.string(from: d)
+        }
+        f.dateFormat = "dd/MM HH:mm"
+        return f.string(from: d)
     }
 
     // MARK: AI qua proxy OpenCodex
