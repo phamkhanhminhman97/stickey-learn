@@ -38,6 +38,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSApplicationCategoryType</key><string>public.app-category.education</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
+  <key>NSDocumentsFolderUsageDescription</key><string>Đọc Sổ lỗi trong NHAT-KY.md để không nhắc thẻ trùng lỗi đang chờ kiểm.</string>
   <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
   <key>NSHumanReadableCopyright</key><string>Dùng cho máy cá nhân của Phạm Khánh Minh Mẫn.</string>
   $ICON_KEY

@@ -187,15 +187,20 @@ struct SentenceFeedback: Codable, Equatable {
     var natural: String?
     var usedPhraseOK: Bool?
     var issues: [Issue]
+    /// Cụm đáng lưu thành thẻ: chỗ người học sai nhiều nhất, kèm giới từ (ví dụ "spend time on").
+    var keepPhrase: String?
+    var keepVI: String?
 
     enum CodingKeys: String, CodingKey {
         case verdict, corrected, natural, usedPhraseOK = "used_phrase_ok", issues
+        case keepPhrase = "keep_phrase", keepVI = "keep_vi"
     }
 
     init(verdict: String, corrected: String? = nil, natural: String? = nil, usedPhraseOK: Bool? = nil,
-         issues: [Issue] = []) {
+         issues: [Issue] = [], keepPhrase: String? = nil, keepVI: String? = nil) {
         self.verdict = verdict; self.corrected = corrected; self.natural = natural
         self.usedPhraseOK = usedPhraseOK; self.issues = issues
+        self.keepPhrase = keepPhrase; self.keepVI = keepVI
     }
 
     init(from decoder: Decoder) throws {
@@ -205,6 +210,28 @@ struct SentenceFeedback: Codable, Equatable {
         natural = c.optionalString(.natural)
         usedPhraseOK = try? c.decodeIfPresent(Bool.self, forKey: .usedPhraseOK)
         issues = c.lenientArray(.issues, of: Issue.self)
+        keepPhrase = c.optionalString(.keepPhrase)
+        keepVI = c.optionalString(.keepVI)
+    }
+
+    /// ĐÚNG hay CHƯA ĐÚNG: chỉ "good", hoặc bản sửa giống hệt câu đã viết và không còn lỗi nào, mới là ĐÚNG.
+    func isRight(sentence: String) -> Bool {
+        if verdict == "good" { return true }
+        guard issues.isEmpty, let c = corrected else { return false }
+        return TextTools.normalizeKey(c) == TextTools.normalizeKey(sentence)
+    }
+
+    /// Người học tự sửa lại câu: so với bản sửa của AI. Chữ nhỏ (giới từ, mạo từ) lệch thì chỉ là "gần đúng", vì đó chính là chỗ người học hay sai.
+    enum Retry: Equatable { case unchanged, wrong, close, correct }
+
+    func retry(typed: String, original: String) -> Retry {
+        guard let target = corrected, !target.isEmpty else { return .wrong }
+        if TextTools.normalizeKey(typed) == TextTools.normalizeKey(original) { return .unchanged }
+        switch AnswerCheck.check(typed: typed, target: target).verdict {
+        case .correct: return .correct
+        case .close: return .close
+        case .wrong: return .wrong
+        }
     }
 
     /// Điểm gợi ý: chấm theo việc có nhớ và dùng đúng cụm, không trừ nặng vì lỗi ngữ pháp nhỏ.

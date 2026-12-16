@@ -54,6 +54,9 @@ final class CardController: NSObject, NSWindowDelegate {
 
     /// `near`: khung cửa sổ ghi chú; có thì đặt thẻ cạnh ghi chú, không thì ở góc trên bên phải màn hình.
     private func present(_ root: AnyView, key: Bool, near: NSRect? = nil) {
+        // Hẹn giờ tự ẩn thuộc về thẻ đang hiện; thẻ mới thay chỗ thì huỷ (showReminder đặt lại sau khi hiện).
+        dismissTimer?.invalidate()
+        dismissTimer = nil
         let wrapped = root.onPreferenceChange(HeightKey.self) { [weak self] h in
             MainActor.assumeIsolated { self?.resize(to: h) }
         }
@@ -134,28 +137,45 @@ final class CardController: NSObject, NSWindowDelegate {
     }
 
     private func autoDismiss() {
-        guard let m = model, m.mode == .reminder, m.stage == .ask || (m.stage == .recall && m.answer.isEmpty), !session.active else { return }
+        guard let m = model, m.mode == .reminder,
+              m.stage == .ask || ((m.stage == .recall || m.stage == .copy) && m.answer.isEmpty),
+              !session.active else { return }
         state.setCooldown(m.itemID, minutes: 30)
         dismiss()
     }
 
     // MARK: Nhắc và học ngay
 
-    func showReminder(itemID: UUID) {
+    func showReminder(itemID: UUID, pinned: Bool = false) {
         guard let it = state.item(itemID) else { return }
-        let isNew = it.srs.phase == .new
-        let m = CardModel(itemID: itemID, mode: .reminder, stage: firstStage(it),
-                          header: isNew ? "Cụm mới · nhắc học" : "Nhắc học · lần \(state.promptsToday)/\(state.settings.reminders.maxPromptsPerDay) hôm nay")
-        wire(m)
+        let header = clockText() + (pinned ? " · giờ bạn hẹn" : it.srs.phase == .new ? " · cụm mới" : " · lần \(it.srs.reps + 1)")
+        let m = makeCard(it, header: header)
         present(AnyView(ReminderCardView(model: m, state: state)), key: false)
         ensureCard(for: itemID, transient: nil)
         startDismissTimer()
     }
 
-    /// Cụm mới: hiện thẻ để học. Đã học và có nghĩa: hỏi Việt → Anh. Chưa có nghĩa nào: hỏi Anh → Việt như cũ.
-    private func firstStage(_ it: StudyItem) -> CardModel.Stage {
-        if it.srs.phase == .new { return .revealed }
-        return (it.card?.meaningVI.nilIfEmpty ?? it.hint?.nilIfEmpty) != nil ? .recall : .ask
+    /// Mở thẻ của một cụm ngay (từ Lịch nhắc hay Danh sách cụm); không tính vào số lần nhắc.
+    func showItem(_ itemID: UUID) {
+        guard let it = state.item(itemID) else { return }
+        session.active = false
+        state.recordPrompt(it, reminder: false)
+        let m = makeCard(it, header: "Ôn ngay · " + (it.srs.phase == .new ? "cụm mới" : "lần \(it.srs.reps + 1)"))
+        present(AnyView(ReminderCardView(model: m, state: state)), key: true)
+        ensureCard(for: itemID, transient: nil)
+    }
+
+    /// Kiểu hỏi theo StudyMode: cụm mới hiện thẻ; đã học thì gõ cụm từ nghĩa tiếng Việt hoặc nghe chép câu ví dụ.
+    private func makeCard(_ it: StudyItem, header: String) -> CardModel {
+        let stage: CardModel.Stage
+        switch StudyMode.choose(it) {
+        case .learn: stage = .copy
+        case .recall: stage = .recall
+        case .ask: stage = .ask
+        }
+        let m = CardModel(itemID: it.id, mode: .reminder, stage: stage, header: header)
+        wire(m)
+        return m
     }
 
     func startSession(max: Int = 5, ahead: Bool = false, extraNew: Bool = false, near: NSRect? = nil) {
@@ -170,9 +190,7 @@ final class CardController: NSObject, NSWindowDelegate {
             return
         }
         state.recordPrompt(it, reminder: false)
-        let m = CardModel(itemID: it.id, mode: .reminder, stage: firstStage(it),
-                          header: "Học ngay · thẻ \(session.done + 1)")
-        wire(m)
+        let m = makeCard(it, header: "Ôn ngay · thẻ \(session.done + 1)/\(session.done + session.left)")
         present(AnyView(ReminderCardView(model: m, state: state)), key: true, near: session.near)
         ensureCard(for: it.id, transient: nil)
     }
@@ -185,7 +203,7 @@ final class CardController: NSObject, NSWindowDelegate {
         model = nil
         translateModel = nil
         let view = SessionEndView(
-            done: done, counts: state.counts(),
+            done: done, counts: state.counts(), study: state.studyCounts(), week: WeekStats.text(state.weekStats()),
             onAhead: { [weak self] in self?.startSession(max: 3, ahead: true) },
             onMoreNew: { [weak self] in self?.startSession(max: 3, extraNew: true) },
             onClose: { [weak self] in self?.dismiss() })
@@ -279,14 +297,27 @@ final class CardController: NSObject, NSWindowDelegate {
         m.onAnswer = { [weak self, weak m] in
             guard let self, let m else { return }
             let item = m.transient ?? self.state.item(m.itemID)
-            let target = (m.transientCard ?? item?.card)?.phrase.nilIfEmpty ?? item?.front ?? ""
-            m.result = AnswerCheck.check(typed: m.answer, target: target)
-            m.onReveal()
+            let target = AnswerCheck.target(front: item?.front ?? "", cardPhrase: (m.transientCard ?? item?.card)?.phrase,
+                                            typed: m.answer)
+            let r = AnswerCheck.check(typed: m.answer, target: target)
+            m.result = r
+            self.showVerdict(m, grade: r.grade, kind: m.stage == .copy ? "prompt" : "recall", correct: r.verdict == .correct)
         }
         m.onGrade = { [weak self, weak m] g in self?.handleGrade(g, m) }
         m.onSkip = { [weak self, weak m] in self?.handleSkip(m) }
         m.onClose = { [weak self] in self?.dismiss() }
+        m.onContinue = { [weak self, weak m] in self?.advance(after: m) }
         m.onCheck = { [weak self, weak m] in self?.check(m) }
+        m.onSave = { [weak self, weak m] en, vi in
+            guard let self, let m else { return }
+            let line = vi.isEmpty ? en : "\(en)        \(vi)"
+            if let id = (m.transient ?? self.state.item(m.itemID))?.sourceNoteIDs.first {
+                self.state.appendLine(line, to: id)
+            } else {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(line, forType: .string)
+            }
+        }
         m.onRetry = { [weak self, weak m] in
             guard let self, let m else { return }
             m.transientError = nil
@@ -308,12 +339,49 @@ final class CardController: NSObject, NSWindowDelegate {
             nextInSession()
         } else {
             m.stage = .done
-            m.doneText = "Đã ghi: \(g.label) ✓"
+            m.doneText = "Đã ghi: \(g.label)"
             Task { @MainActor [weak self] in
                 try? await Task.sleep(nanoseconds: 900_000_000)
                 if self?.model === m { self?.dismiss() }
             }
         }
+    }
+
+    /// Chấm theo kết quả gõ, báo đúng/sai, rồi tự đóng (hay sang thẻ kế trong buổi ôn). Không hỏi thêm gì.
+    private func showVerdict(_ m: CardModel, grade g: Grade, kind: String, correct: Bool) {
+        dismissTimer?.invalidate()
+        if m.transient == nil {
+            state.grade(m.itemID, g, kind: kind)
+            if let due = state.item(m.itemID)?.srs.due {
+                m.closingText = "lần tới " + state.reminderTimeText(due)
+            }
+        }
+        m.stage = .verdict
+        let wait: UInt64 = correct ? 1_500_000_000 : 3_200_000_000
+        Task { @MainActor [weak self, weak m] in
+            try? await Task.sleep(nanoseconds: wait)
+            self?.advance(after: m)
+        }
+    }
+
+    /// Sau bước kết quả: buổi ôn thì sang thẻ kế, không thì đóng. Gọi hai lần (Enter rồi hết giờ) chỉ có tác dụng một lần.
+    private func advance(after m: CardModel?) {
+        guard let m, model === m, m.stage == .verdict else { return }
+        m.stage = .done
+        if session.active {
+            session.done += 1
+            session.left -= 1
+            nextInSession()
+        } else {
+            dismiss()
+        }
+    }
+
+    private func clockText() -> String {
+        let f = DateFormatter()
+        f.timeZone = state.settings.timeZone
+        f.dateFormat = "HH:mm"
+        return f.string(from: Date())
     }
 
     private func handleSkip(_ m: CardModel?) {
@@ -339,10 +407,19 @@ final class CardController: NSObject, NSWindowDelegate {
         m.checking = true
         m.errorText = nil
         m.feedback = nil
+        m.fixAnswer = ""
+        m.fixResult = nil
+        m.fixRevealed = false
         Task { @MainActor [weak self] in
             guard let self else { return }
             do {
-                m.feedback = try await self.state.checkSentence(phrase: phrase, meaning: meaning, task: task, sentence: sentence)
+                let fb = try await self.state.checkSentence(phrase: phrase, meaning: meaning, task: task, sentence: sentence)
+                m.feedback = fb
+                // Câu tự đặt đúng ngay lần đầu và dùng đúng cụm: tính vào "đã thuộc" (chỉ với cụm đã lưu, không với thẻ giải thích tạm).
+                if fb.verdict == "good", fb.usedPhraseOK == true, m.transient == nil, !m.sentenceLogged {
+                    m.sentenceLogged = true
+                    self.state.logSentence(m.itemID)
+                }
             } catch {
                 m.errorText = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             }

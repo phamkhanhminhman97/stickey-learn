@@ -46,6 +46,16 @@ struct AnswerCheckTests {
         #expect(verdict("on weekend", "on the weekend / this weekend") == .close)
     }
 
+    @Test func notePhraseIsTheAnswerAndTheCardPhraseIsAlsoAccepted() {
+        // Dữ liệu thật: ghi chú "asked for a discount", thẻ AI "ask for a discount".
+        let t = AnswerCheck.target(front: "asked for a discount", cardPhrase: "ask for a discount", typed: "asked for a discount")
+        #expect(verdict("asked for a discount", t) == .correct)
+        #expect(verdict("ask for a discount", t) == .correct)
+        #expect(AnswerCheck.target(front: "asked for a discount", cardPhrase: "ask for a discount", typed: " ") == "asked for a discount")
+        #expect(AnswerCheck.target(front: "It depends.", cardPhrase: "it depends", typed: "it depends") == "It depends.")
+        #expect(AnswerCheck.target(front: "in a while", cardPhrase: nil, typed: "in a while") == "in a while")
+    }
+
     @Test func clozeBlanksThePhraseInTheExample() {
         #expect(AnswerCheck.cloze(sentence: "Do you go to work by motorbike? It depends on the weather.", phrase: "It depends.")
                 == "Do you go to work by motorbike? ____ on the weather.")

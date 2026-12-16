@@ -22,6 +22,7 @@ enum Prompts {
             "- Write explanations in Vietnamese. Write English examples in English.",
             "- Be concise: the learner dislikes long text and rote lists. Every bullet must be short and useful today. Respect every word limit below; when in doubt, leave it out.",
             "- Examples must be natural, correct, everyday sentences about the learner's real life (see profile), with simple A2-B1 vocabulary, and should model the grammar the learner often gets wrong.",
+            "- Teach reusable chunks that keep their preposition (spend time on, focus on, before going to bed) and slot frames like \"allows [person] to [verb]\". Never explain tenses with exam-style rules. When a rule helps, give it as two short switches (to + action, for + noun) or a one-line programmer analogy.",
             "- Never invent facts about the language. If a usage depends on region (British or American) or you are unsure, say so briefly in the caveat field.",
             "- Reply with ONE JSON object only. No markdown, no code fences, no text outside the JSON.",
         ]
@@ -66,13 +67,15 @@ enum Prompts {
         lines += [
             #"Learner's sentence: "\#(sentence)""#,
             "",
-            "Check the sentence as a friendly tutor. Return JSON with exactly these keys:",
+            "Check the sentence as a strict but friendly tutor. Return JSON with exactly these keys:",
             "{",
-            #"  "verdict": "good" (correct and natural) | "ok" (understandable, minor errors) | "fix" (major errors or the phrase is misused),"#,
+            #"  "verdict": "good" (fully correct: no missing -s, article, preposition or be) | "ok" (understandable, minor errors) | "fix" (major errors or the phrase is misused),"#,
             #"  "corrected": the minimal correction of the learner's sentence (same meaning, same level),"#,
             #"  "natural": a more natural way a native speaker might say it, or null if the corrected sentence is already natural,"#,
             #"  "used_phrase_ok": true or false (was the target phrase used correctly?),"#,
-            #"  "issues": array of up to 3 objects, most important first: {"type": one of third_person_s, plural_s, article, preposition, verb_tense, verb_form, word_choice, word_order, missing_word, spelling, other, "wrong": "...", "right": "...", "why_vi": "max 12 words"}"#,
+            #"  "issues": array of up to 2 objects, the most important first (the learner can only fix one or two knots per session): {"type": one of third_person_s, plural_s, article, preposition, verb_tense, verb_form, word_choice, word_order, missing_word, spelling, other, "wrong": the exact wrong words from the learner's sentence, "right": the fix, "why_vi": "max 12 words, as a short rule or analogy"},"#,
+            #"  "keep_phrase": one natural, reusable chunk (a collocation or a sentence frame, 2-6 words) that the learner could say again in another sentence and that fixes their most important mistake. It must keep its preposition and make sense on its own (good: "spend time on", "get on well with", "One thing I dislike is that"; bad: "the noise on", "is very"). Use null when the verdict is good or no such chunk exists,"#,
+            #"  "keep_vi": Vietnamese meaning of keep_phrase, max 6 words, or null"#,
             "}",
             "Do not change the learner's meaning and keep their vocabulary level.",
         ]

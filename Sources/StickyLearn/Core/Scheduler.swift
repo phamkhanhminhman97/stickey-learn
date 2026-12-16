@@ -96,7 +96,8 @@ enum Scheduler {
     /// includeNotDue = chọn thêm thẻ sắp đến hạn khi người học chủ động "ôn thêm".
     static func pickNext(items: [StudyItem], now: Date, newBudget: Int, newMinAge: TimeInterval = 120,
                          cooldown: [String: Date] = [:], includeNotDue: Bool = false) -> StudyItem? {
-        let live = items.filter { isLive($0) && (cooldown[$0.id.uuidString] ?? .distantPast) <= now }
+        // Cụm có giờ hẹn riêng chỉ hiện theo giờ hẹn (xem pinnedDue).
+        let live = items.filter { isLive($0) && $0.remindAt == nil && (cooldown[$0.id.uuidString] ?? .distantPast) <= now }
 
         let relearn = live.filter { ($0.srs.phase == .learning || $0.srs.phase == .relearning) && $0.srs.due <= now }
             .sorted { $0.srs.due < $1.srs.due }
@@ -118,6 +119,12 @@ enum Scheduler {
             return soon.first
         }
         return nil
+    }
+
+    /// Cụm đã tới giờ người học tự hẹn (sớm nhất trước).
+    static func pinnedDue(items: [StudyItem], now: Date) -> StudyItem? {
+        items.filter { isLive($0) && ($0.remindAt ?? .distantFuture) <= now }
+            .min { ($0.remindAt ?? now) < ($1.remindAt ?? now) }
     }
 
     struct Counts: Equatable {

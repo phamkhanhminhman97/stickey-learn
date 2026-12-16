@@ -1,12 +1,36 @@
 import AppKit
-import AVFoundation
 
 extension String {
     var nilIfEmpty: String? { isEmpty ? nil : self }
 }
 
+/// Vở ô li: chữ người học viết mực tím trên mọi màu giấy, bút đỏ chỉ để chấm bên lề và sửa chỗ sai.
 enum Theme {
-    static let ink = NSColor(srgbRed: 0.12, green: 0.11, blue: 0.08, alpha: 1)
+    /// Mực tím: chữ người học gõ.
+    static let ink = NSColor(srgbRed: 0.294, green: 0.165, blue: 0.549, alpha: 1)
+    /// Mực nhạt: nghĩa, mẹo, chữ phụ.
+    static let inkSoft = NSColor(srgbRed: 0.361, green: 0.294, blue: 0.533, alpha: 1)
+    /// Bút đỏ: dấu chấm, "đến hạn", chỗ sai. Không dùng để trang trí.
+    static let red = NSColor(srgbRed: 0.816, green: 0.192, blue: 0.176, alpha: 1)
+    /// Giấy trắng ngà của thẻ nhắc và các cửa sổ danh sách.
+    static let paper = NSColor(srgbRed: 0.984, green: 0.980, blue: 0.961, alpha: 1)
+    /// Chữ giao diện phụ (giờ, số lần).
+    static let meta = NSColor(srgbRed: 0.416, green: 0.384, blue: 0.514, alpha: 1)
+    /// Đường kẻ dòng xanh nhạt của vở.
+    static let rule = NSColor(srgbRed: 0.431, green: 0.549, blue: 0.784, alpha: 0.24)
+
+    /// Chữ cụm: serif hệ thống (New York), có đủ dấu tiếng Việt.
+    static func serifItalic(_ size: CGFloat) -> NSFont {
+        let f = serif(size)
+        guard let d = f.fontDescriptor.withSymbolicTraits(.italic) as NSFontDescriptor? else { return f }
+        return NSFont(descriptor: d, size: size) ?? f
+    }
+
+    static func serif(_ size: CGFloat, weight: NSFont.Weight = .regular) -> NSFont {
+        let base = NSFont.systemFont(ofSize: size, weight: weight)
+        guard let d = base.fontDescriptor.withDesign(.serif) else { return base }
+        return NSFont(descriptor: d, size: size) ?? base
+    }
 }
 
 extension NoteColor {
@@ -43,20 +67,5 @@ enum KeyFile {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         try? t.write(to: u, atomically: true, encoding: .utf8)
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: u.path)
-    }
-}
-
-/// Đọc to bằng giọng hệ thống: luyện tai bằng cách nghe lại cụm và câu ví dụ.
-@MainActor
-final class Speaker {
-    static let shared = Speaker()
-    private let synth = AVSpeechSynthesizer()
-
-    func speak(_ text: String) {
-        synth.stopSpeaking(at: .immediate)
-        let u = AVSpeechUtterance(string: text)
-        u.voice = AVSpeechSynthesisVoice(language: "en-GB") ?? AVSpeechSynthesisVoice(language: "en-US")
-        u.rate = 0.44
-        synth.speak(u)
     }
 }

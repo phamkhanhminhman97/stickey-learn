@@ -36,6 +36,11 @@ final class AppState: ObservableObject {
     @Published private(set) var generating: Set<UUID> = []
     /// Kết quả lần xét nhắc gần nhất (15 giây một lần): có thì Lịch nhắc nói được vì sao chưa nhắc.
     @Published var reminderDecision: ReminderDecision?
+    /// Bảng Sổ lỗi đọc từ NHAT-KY.md: thẻ trùng dạng đúng của lỗi chưa kiểm bị che tới khi kiểm xong.
+    @Published private(set) var errorEntries: [ErrorEntry] = []
+    /// Kết quả lần đọc NHAT-KY.md gần nhất, hiện trong Cài đặt.
+    @Published private(set) var errorLogStatus = ""
+    private var errorLogStamp: (path: String, modified: Date?)?
     let loadMessage: String?
     private(set) var isTerminating = false
 
@@ -88,6 +93,41 @@ final class AppState: ObservableObject {
         if data.runtime.itemCooldown.count != before { scheduleSave() }
     }
 
+    // MARK: Sổ lỗi (NHAT-KY.md)
+
+    /// Đọc lại bảng Sổ lỗi khi file đổi (bộ nhắc gọi mỗi 15 giây). Không đọc được thì không che thẻ nào.
+    func reloadErrorLog(force: Bool = false, now: Date = Date()) {
+        func status(_ s: String) { if errorLogStatus != s { errorLogStatus = s } }
+        guard settings.hideErrorCards, let folder = ErrorLog.folder(setting: settings.studyFolder) else {
+            errorLogStamp = nil
+            if !errorEntries.isEmpty { errorEntries = [] }
+            status(settings.hideErrorCards ? "Chưa có thư mục english." : "Đang tắt.")
+            return
+        }
+        let file = folder.appendingPathComponent(ErrorLog.fileName)
+        let modified = (try? FileManager.default.attributesOfItem(atPath: file.path))?[.modificationDate] as? Date
+        if !force, let s = errorLogStamp, s.path == file.path, s.modified == modified { return }
+        errorLogStamp = (file.path, modified)
+        do {
+            let entries = ErrorLog.parse(try String(contentsOf: file, encoding: .utf8), now: now, calendar: settings.calendar)
+            if entries != errorEntries { errorEntries = entries }
+            status("Sổ lỗi có \(entries.count) lỗi, \(entries.filter(\.pending).count) lỗi đang chờ kiểm.")
+        } catch {
+            // Đọc lỗi (chưa có quyền, file iCloud chưa tải về) thì lần tick sau đọc lại, kể cả khi giờ sửa file không đổi.
+            errorLogStamp = nil
+            if !errorEntries.isEmpty { errorEntries = [] }
+            status("Không đọc được \(file.path) (\(error.localizedDescription)). Cho phép ở System Settings → Privacy & Security → Files and Folders.")
+        }
+    }
+
+    /// Thẻ trùng lỗi đang chờ kiểm: không được ôn trước nên tạm không nhắc, không đưa vào "Học ngay".
+    var hiddenItemIDs: Set<UUID> { PhraseGuard.hidden(data.items, errors: errorEntries) }
+
+    private var studyItems: [StudyItem] {
+        let hidden = hiddenItemIDs
+        return hidden.isEmpty ? data.items : data.items.filter { !hidden.contains($0.id) }
+    }
+
     // MARK: Cài đặt
 
     var settings: Settings { data.settings }
@@ -96,8 +136,10 @@ final class AppState: ObservableObject {
         var s = data.settings
         change(&s)
         guard s != data.settings else { return }
+        let log = (s.hideErrorCards, s.studyFolder) != (data.settings.hideErrorCards, data.settings.studyFolder)
         data.settings = s
         scheduleSave()
+        if log { reloadErrorLog(force: true) }
     }
 
     var apiKey: String { KeyFile.read(store.directory) ?? "" }
@@ -216,6 +258,23 @@ final class AppState: ObservableObject {
         mutateItem(id) { $0.suspended.toggle() }
     }
 
+    /// Hẹn giờ nhắc riêng cho một cụm (nil = bỏ hẹn, quay về lịch nhắc thường).
+    func setRemindAt(_ id: UUID, _ date: Date?) {
+        mutateItem(id) {
+            $0.remindAt = date
+            if date != nil { $0.suspended = false }
+        }
+        objectWillChange.send()
+    }
+
+    /// Cụm đã tới giờ hẹn riêng.
+    func pinnedDue(now: Date = Date()) -> StudyItem? { Scheduler.pinnedDue(items: studyItems, now: now) }
+
+    /// Mốc "sáng mai": giờ bắt đầu nhắc của ngày mai.
+    func tomorrowMorning(now: Date = Date()) -> Date {
+        Scheduler.startOfDay(now, plusDays: 1, calendar: settings.calendar, minuteOfDay: settings.reminders.activeStartMinute)
+    }
+
     func grade(_ id: UUID, _ g: Grade, kind: String) {
         guard let it = item(id) else { return }
         let now = Date()
@@ -223,11 +282,22 @@ final class AppState: ObservableObject {
         let next = Scheduler.apply(g, to: it.srs, now: now, early: early, config: schedulerConfig, calendar: settings.calendar)
         mutateItem(id) {
             $0.srs = next
+            $0.remindAt = nil
             $0.log.append(ReviewLog(date: now, grade: g, kind: kind))
             if $0.log.count > 40 { $0.log.removeFirst($0.log.count - 40) }
         }
         bump("reviews")
         bump("grade_\(g.rawValue)")
+        // Hạn mức cụm mới tính theo cụm bắt đầu học (lần chấm đầu), không theo số lần thẻ hiện: thẻ tự ẩn rồi hiện lại không ăn thêm suất.
+        if it.srs.phase == .new { bump("newPrompts") }
+    }
+
+    /// Câu tự đặt đúng ngay lần đầu: ghi vào nhật ký ôn để tính vào "đã thuộc", không đổi lịch ôn (lịch do thẻ chấm lo).
+    func logSentence(_ id: UUID, now: Date = Date()) {
+        mutateItem(id, notify: false) {
+            $0.log.append(ReviewLog(date: now, grade: .good, kind: "sentence"))
+            if $0.log.count > 40 { $0.log.removeFirst($0.log.count - 40) }
+        }
     }
 
     // MARK: Số liệu theo ngày
@@ -258,7 +328,8 @@ final class AppState: ObservableObject {
             data.runtime.lastPromptAt = Date()
             bump("prompts")
         }
-        if item.srs.phase == .new { bump("newPrompts") }
+        // Thẻ đã hiện thì giờ hẹn riêng xong việc; bấm "Để sau" thì cụm quay về lịch thường.
+        if self.item(item.id)?.remindAt != nil { mutateItem(item.id) { $0.remindAt = nil } }
         scheduleSave()
     }
 
@@ -275,7 +346,9 @@ final class AppState: ObservableObject {
     /// manual = người học tự bấm "Học ngay": bỏ hạn mức cụm mới mỗi ngày và bỏ thời gian chờ cho dòng vừa gõ.
     func nextCandidate(includeNotDue: Bool = false, ignoreNewCap: Bool = false, manual: Bool = false) -> StudyItem? {
         let now = Date()
-        return Scheduler.pickNext(items: data.items, now: now, newBudget: (ignoreNewCap || manual) ? 99 : newBudget,
+        if manual, let pinned = pinnedDue(now: now) { return pinned }
+        let daily = (ignoreNewCap || manual) ? 99 : newBudget
+        return Scheduler.pickNext(items: studyItems, now: now, newBudget: min(daily, studyCounts().freeSlots),
                                   newMinAge: manual ? 0 : 120,
                                   cooldown: data.runtime.itemCooldown, includeNotDue: includeNotDue)
     }
@@ -292,11 +365,33 @@ final class AppState: ObservableObject {
     }
 
     /// Các lần nhắc tự động sắp tới, để màn hình Lịch nhắc cho biết cụm nào được nhắc khi nào.
-    func upcomingReminders(limit: Int = 12, now: Date = Date()) -> [ReminderPreview.Slot] {
-        ReminderPreview.upcoming(items: data.items, now: now, lastPromptAt: data.runtime.lastPromptAt,
+    func upcomingReminders(limit: Int = 30, now: Date = Date()) -> [ReminderPreview.Slot] {
+        ReminderPreview.upcoming(items: studyItems, now: now, lastPromptAt: data.runtime.lastPromptAt,
                                  promptsToday: promptsToday, newPromptsToday: today.get("newPrompts"),
                                  pausedUntil: pausedUntil, cooldown: data.runtime.itemCooldown,
-                                 settings: settings.reminders, calendar: settings.calendar, limit: limit)
+                                 settings: settings.reminders, calendar: settings.calendar,
+                                 activeSlots: studyCounts().freeSlots, limit: limit)
+    }
+
+    /// Nhịp học của tuần này hoặc tuần trước (xem WeekStats).
+    func weekStats(weeksAgo: Int = 0, now: Date = Date()) -> WeekStats.Week {
+        WeekStats.week(items: data.items, now: now, weeksAgo: weeksAgo, calendar: settings.calendar)
+    }
+
+    struct StudyCounts: Equatable {
+        var active: Int
+        var limit: Int
+        var mastered: Int
+        var waiting: Int
+        var freeSlots: Int { max(0, limit - active) }
+    }
+
+    /// Đang học (đã bắt đầu, chưa thuộc) / giới hạn, đã thuộc, cụm mới đang chờ chỗ.
+    func studyCounts() -> StudyCounts {
+        let cal = settings.calendar
+        return StudyCounts(active: Mastery.activeCount(data.items, calendar: cal), limit: settings.reminders.maxActive,
+                           mastered: Mastery.masteredCount(data.items, calendar: cal),
+                           waiting: data.items.filter { Scheduler.isLive($0) && $0.srs.phase == .new }.count)
     }
 
     /// "21:28", "mai 06:00", "02/12 06:00" theo múi giờ trong Cài đặt.

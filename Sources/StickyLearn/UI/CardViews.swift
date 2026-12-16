@@ -11,13 +11,57 @@ struct ContentHeightKey: PreferenceKey {
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
+/// Thẻ là một ô chấm bài trên giấy trắng ngà: mực tím cho chữ, bút đỏ cho dấu chấm và chỗ sai.
 enum StickyStyle {
-    static let paper = Color(nsColor: NoteColor.yellow.background)
+    static let paper = Color(nsColor: Theme.paper)
     static let ink = Color(nsColor: Theme.ink)
-    static let mute = Color(nsColor: Theme.ink).opacity(0.62)
-    static let accent = Color(red: 0.72, green: 0.36, blue: 0.04)
-    static let good = Color(red: 0.10, green: 0.46, blue: 0.20)
-    static let bad = Color(red: 0.74, green: 0.17, blue: 0.14)
+    static let mute = Color(nsColor: Theme.inkSoft)
+    static let meta = Color(nsColor: Theme.meta)
+    static let accent = Color(nsColor: Theme.ink)
+    static let good = Color(nsColor: Theme.ink)
+    static let bad = Color(nsColor: Theme.red)
+    static let red = Color(nsColor: Theme.red)
+
+    static func serif(_ size: CGFloat, weight: NSFont.Weight = .regular) -> Font { Font(Theme.serif(size, weight: weight)) }
+}
+
+/// Dấu tích bút đỏ, vẽ được từng nét (trim) khi thẻ báo đúng.
+struct TickShape: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.minY + r.height * 0.55))
+        p.addLine(to: CGPoint(x: r.minX + r.width * 0.36, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+        return p
+    }
+}
+
+/// Ô gõ cụm của thẻ: ô nhập chuẩn, viền mảnh, chữ serif mực tím.
+struct InkField: View {
+    let placeholder: String
+    @Binding var text: String
+    var focus: FocusState<Bool>.Binding
+    var onSubmit: () -> Void
+
+    var body: some View {
+        TextField("", text: $text)
+            .textFieldStyle(.plain)
+            .font(StickyStyle.serif(16))
+            .foregroundColor(StickyStyle.ink)
+            .focused(focus)
+            .onSubmit(onSubmit)
+            .padding(.horizontal, 12)
+            .frame(height: 40)
+            .background(alignment: .leading) {
+                if text.isEmpty {
+                    Text(placeholder).font(StickyStyle.serif(16)).foregroundColor(StickyStyle.meta)
+                        .padding(.leading, 12).allowsHitTesting(false)
+                }
+            }
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.white))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .stroke(Color(nsColor: Theme.inkSoft).opacity(0.45), lineWidth: 1))
+    }
 }
 
 /// Nền kéo được cửa sổ thẻ. Thẻ là NSHostingView nên `isMovableByWindowBackground` không có tác dụng:
@@ -32,25 +76,12 @@ struct WindowDragArea: NSViewRepresentable {
     func updateNSView(_ nsView: NSView, context: Context) {}
 }
 
-struct SpeakButton: View {
-    let text: String
-
-    var body: some View {
-        Button { Speaker.shared.speak(text) } label: {
-            Image(systemName: "speaker.wave.2.fill").font(.system(size: 11))
-        }
-        .buttonStyle(.plain)
-        .foregroundColor(StickyStyle.accent)
-        .help("Nghe đọc")
-    }
-}
-
 struct SectionTitle: View {
     let text: String
 
     var body: some View {
-        Text(text.uppercased())
-            .font(.system(size: 10, weight: .bold))
+        Text(text)
+            .font(.system(size: 12, weight: .semibold))
             .foregroundColor(StickyStyle.mute)
     }
 }
@@ -68,18 +99,6 @@ struct Chip: View {
     }
 }
 
-struct GradeButtonStyle: ButtonStyle {
-    var highlight: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .padding(.vertical, 6)
-            .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(configuration.isPressed ? 0.95 : 0.6)))
-            .overlay(RoundedRectangle(cornerRadius: 8)
-                .stroke(highlight ? StickyStyle.accent : Color.black.opacity(0.15), lineWidth: highlight ? 2 : 0.5))
-    }
-}
-
 struct ExampleRow: View {
     let example: Card.Example
 
@@ -93,7 +112,6 @@ struct ExampleRow: View {
                 }
             }
             Spacer(minLength: 4)
-            SpeakButton(text: example.en)
         }
     }
 }
@@ -146,8 +164,8 @@ struct CardDetail: View {
                     SectionTitle(text: "Hay sai")
                     ForEach(Array(card.mistakes.enumerated()), id: \.offset) { _, m in
                         VStack(alignment: .leading, spacing: 1) {
-                            Text("✗ " + m.wrong).foregroundColor(StickyStyle.bad).strikethrough()
-                            Text("✓ " + m.right).foregroundColor(StickyStyle.good)
+                            Text(m.wrong).foregroundColor(StickyStyle.bad).strikethrough(true, color: StickyStyle.bad)
+                            Text(m.right).foregroundColor(StickyStyle.good).bold()
                             if let w = m.whyVI {
                                 Text(w).font(.system(size: 12)).foregroundColor(StickyStyle.mute)
                             }
@@ -177,48 +195,116 @@ struct CardDetail: View {
     }
 }
 
+/// Kết quả chấm câu tự đặt: chốt ĐÚNG hay CHƯA ĐÚNG ngay dòng đầu, chỉ chỗ sai trước để người học tự sửa, rồi mới hiện câu đúng.
 struct FeedbackView: View {
+    @ObservedObject var model: CardModel
     let fb: SentenceFeedback
     /// Câu người học đã viết: bản sửa giống hệt thì không hiện lại.
     var sentence = ""
+    /// Cụm này đã có thẻ chưa (nút lưu thành "Đã có thẻ").
+    var hasCard: (String) -> Bool = { _ in false }
+    @FocusState private var fixing: Bool
 
-    private var title: String {
-        switch fb.verdict {
-        case "good": return "✅ Tốt"
-        case "ok": return "👍 Gần đúng"
-        default: return "✏️ Cần sửa"
-        }
+    private var right: Bool { fb.isRight(sentence: sentence) }
+    private var canRetry: Bool { !right && !(fb.corrected ?? "").isEmpty }
+    private var solved: Bool { model.fixResult == .correct }
+    private var showAnswer: Bool { right || model.fixRevealed || solved || !canRetry }
+
+    private var headline: (String, Color) {
+        if right { return ("Đúng", StickyStyle.good) }
+        return solved ? ("Sửa đúng rồi", StickyStyle.good) : ("Chưa đúng", StickyStyle.bad)
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(title).font(.system(size: 13, weight: .semibold))
-            if let c = fb.corrected, TextTools.normalizeKey(c) != TextTools.normalizeKey(sentence) {
-                HStack(alignment: .top, spacing: 6) {
-                    Text("Sửa: " + c).foregroundColor(StickyStyle.good).fixedSize(horizontal: false, vertical: true)
-                    SpeakButton(text: c)
-                }
-            }
-            if let n = fb.natural {
-                Text("Tự nhiên hơn: " + n).fixedSize(horizontal: false, vertical: true)
-            }
-            ForEach(Array(fb.issues.enumerated()), id: \.offset) { _, i in
-                VStack(alignment: .leading, spacing: 1) {
-                    if let w = i.wrong, let r = i.right {
-                        Text("\(w) → \(r)").font(.system(size: 12, weight: .medium))
-                    }
-                    if let why = i.whyVI {
-                        Text(why).font(.system(size: 12)).foregroundColor(StickyStyle.mute)
-                    }
-                }
-                .fixedSize(horizontal: false, vertical: true)
-            }
+        VStack(alignment: .leading, spacing: 6) {
+            Text(headline.0).font(.system(size: 14, weight: .bold)).foregroundColor(headline.1)
+            if !right { issues }
+            if !right && !showAnswer { retry }
+            if showAnswer { answer }
         }
         .font(.system(size: 13))
         .foregroundColor(StickyStyle.ink)
+        .fixedSize(horizontal: false, vertical: true)
         .padding(8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.55)))
+    }
+
+    /// Chưa xem đáp án thì chỉ nêu chỗ sai và luật; "đúng là gì" để người học tự tìm.
+    private var issues: some View {
+        ForEach(Array(fb.issues.enumerated()), id: \.offset) { _, i in
+            VStack(alignment: .leading, spacing: 1) {
+                if showAnswer, let w = i.wrong, let r = i.right {
+                    Text("\(w) → \(r)").font(.system(size: 12, weight: .medium))
+                } else if let w = i.wrong {
+                    (Text("Chỗ sai: ").foregroundColor(StickyStyle.mute) + Text(w).foregroundColor(StickyStyle.bad).bold())
+                        .font(.system(size: 12))
+                }
+                if let why = i.whyVI {
+                    Text(why).font(.system(size: 12)).foregroundColor(StickyStyle.mute)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var retry: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                TextField("Sửa lại câu rồi Enter…", text: $model.fixAnswer)
+                    .textFieldStyle(.roundedBorder)
+                    .focused($fixing)
+                    .onAppear {
+                        if model.fixAnswer.isEmpty { model.fixAnswer = sentence }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { fixing = true }
+                    }
+                    .onSubmit { submit() }
+                Button("Sửa") { submit() }
+                    .disabled(model.fixAnswer.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .fixedSize()
+            }
+            HStack {
+                switch model.fixResult {
+                case .unchanged: Text("Câu vẫn như cũ, hãy sửa chỗ sai.").font(.system(size: 12)).foregroundColor(StickyStyle.bad)
+                case .wrong: Text("Chưa đúng, thử lại.").font(.system(size: 12)).foregroundColor(StickyStyle.bad)
+                case .close: Text("Gần đúng, còn lệch một chữ nhỏ. Thử lại.").font(.system(size: 12)).foregroundColor(StickyStyle.accent)
+                default: EmptyView()
+                }
+                Spacer()
+                Button("Xem câu đúng") { model.fixRevealed = true }
+                    .buttonStyle(.link)
+                    .foregroundColor(StickyStyle.mute)
+                    .font(.system(size: 12))
+            }
+        }
+    }
+
+    private func submit() {
+        guard !model.fixAnswer.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        model.fixResult = fb.retry(typed: model.fixAnswer, original: sentence)
+    }
+
+    @ViewBuilder
+    private var answer: some View {
+        if !right, let c = fb.corrected, TextTools.normalizeKey(c) != TextTools.normalizeKey(sentence) {
+            (Text("Câu đúng: ").foregroundColor(StickyStyle.mute) + Text(c).foregroundColor(StickyStyle.good).bold())
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        if let n = fb.natural {
+            Text("Tự nhiên hơn: " + n).fixedSize(horizontal: false, vertical: true)
+        }
+        if !right, let k = fb.keepPhrase?.trimmingCharacters(in: .whitespaces), !k.isEmpty {
+            if hasCard(k) || model.saved.contains(k) {
+                Text("Đã có thẻ «\(k)»").font(.system(size: 12)).foregroundColor(StickyStyle.good)
+            } else {
+                Button("Lưu «\(k)» thành thẻ") {
+                    model.saved.insert(k)
+                    model.onSave(k, fb.keepVI ?? "")
+                }
+                .font(.system(size: 12))
+                .help("Thêm cụm này vào ghi chú để app nhắc lại. Mỗi buổi nên lưu tối đa 2 thẻ.")
+            }
+        }
     }
 }
 
@@ -228,7 +314,8 @@ struct FeedbackView: View {
 final class CardModel: ObservableObject {
     enum Mode { case reminder, explain }
     /// recall: thẻ đã học hỏi chiều Việt → Anh, người học gõ cụm rồi app tự chấm. ask: thẻ chưa có nghĩa để hỏi ngược.
-    enum Stage { case ask, recall, revealed, done }
+    /// copy: cụm mới, xem cụm và nghĩa rồi gõ lại một lần. verdict: chỉ báo đúng/sai rồi tự đóng.
+    enum Stage { case ask, recall, copy, revealed, verdict, done }
 
     let itemID: UUID
     let mode: Mode
@@ -250,14 +337,31 @@ final class CardModel: ObservableObject {
     @Published var answer = ""
     /// Kết quả tự chấm câu trả lời ở bước recall; có thì Enter chấm theo kết quả này.
     @Published var result: AnswerCheck.Result?
+    /// Chấm câu tự đặt: ô tự sửa lại câu, kết quả so với bản sửa của AI, và đã xem câu đúng chưa.
+    @Published var fixAnswer = ""
+    @Published var fixResult: SentenceFeedback.Retry?
+    @Published var fixRevealed = false
+    /// Cụm đã lưu thành thẻ từ lỗi của câu tự đặt.
+    @Published var saved: Set<String> = []
+    var sentenceLogged = false
+    /// Dòng nhỏ dưới kết quả: lần ôn tới và thẻ tự đóng.
+    @Published var closingText = ""
+
+    var suggestedGrade: Grade? {
+        if let r = result { return r.grade }
+        return feedback?.suggestedGrade
+    }
 
     var onReveal: () -> Void = {}
     var onAnswer: () -> Void = {}
     var onGrade: (Grade) -> Void = { _ in }
     var onSkip: () -> Void = {}
     var onClose: () -> Void = {}
+    /// Bỏ qua thời gian chờ ở bước kết quả: đóng thẻ (hoặc sang thẻ kế) ngay.
+    var onContinue: () -> Void = {}
     var onCheck: () -> Void = {}
     var onRetry: () -> Void = {}
+    var onSave: (String, String) -> Void = { _, _ in }
 
     init(itemID: UUID, mode: Mode, stage: Stage, header: String) {
         self.itemID = itemID
@@ -281,18 +385,28 @@ struct ReminderCardView: View {
         VStack(alignment: .leading, spacing: 10) {
             header
             if let item {
-                if model.stage != .recall { phrase(item) }
                 switch model.stage {
-                case .ask: askArea
+                case .ask:
+                    phrase(item)
+                    askArea
                 case .recall: recallArea(item)
-                case .revealed: revealedArea(item)
-                case .done: Text(model.doneText ?? "Đã ghi ✓").font(.system(size: 14, weight: .medium)).foregroundColor(StickyStyle.good)
+                case .copy: copyArea(item)
+                case .revealed:
+                    phrase(item)
+                    revealedArea(item)
+                case .verdict:
+                    if let r = model.result { VerdictView(result: r, closing: model.closingText) }
+                case .done:
+                    phrase(item)
+                    Text(model.doneText ?? "Đã ghi").font(.system(size: 13, weight: .medium)).foregroundColor(StickyStyle.meta)
                 }
             } else {
                 Text("Thẻ này không còn nữa.").foregroundColor(StickyStyle.mute)
             }
         }
-        .padding(14)
+        .padding(.horizontal, 22)
+        .padding(.top, 16)
+        .padding(.bottom, 18)
         .frame(width: 420, alignment: .leading)
         .background(WindowDragArea())
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(StickyStyle.paper))
@@ -301,10 +415,11 @@ struct ReminderCardView: View {
         .background(GeometryReader { g in Color.clear.preference(key: HeightKey.self, value: g.size.height) })
     }
 
+    private var asking: Bool { model.stage == .recall || model.stage == .copy || model.stage == .ask }
+
     private var header: some View {
-        HStack {
-            Image(systemName: "graduationcap.fill").foregroundColor(StickyStyle.accent)
-            Text(model.header).font(.system(size: 11, weight: .semibold)).foregroundColor(StickyStyle.mute)
+        HStack(spacing: 10) {
+            Text(model.header).font(.system(size: 12)).foregroundColor(StickyStyle.meta).lineLimit(1)
             Spacer()
             Button { model.onClose() } label: {
                 Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).frame(width: 18, height: 18).contentShape(Rectangle())
@@ -314,56 +429,107 @@ struct ReminderCardView: View {
             .keyboardShortcut(model.mode == .explain ? .cancelAction : nil)
             .help(model.mode == .explain ? "Đóng (Esc)" : "Đóng")
         }
+        .background {
+            // Ở bước kết quả, Enter hay Esc đóng thẻ ngay không cần chờ.
+            if model.stage == .verdict {
+                Button("") { model.onContinue() }.keyboardShortcut(.defaultAction).opacity(0)
+                Button("") { model.onContinue() }.keyboardShortcut(.cancelAction).opacity(0)
+            }
+        }
     }
 
     private func phrase(_ item: StudyItem) -> some View {
-        let text = model.stage == .ask ? item.front : (card?.phrase.nilIfEmpty ?? item.front)
-        return HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(text)
-                .font(.system(size: 22, weight: .semibold))
+        VStack(alignment: .leading, spacing: 2) {
+            Text(item.front)
+                .font(StickyStyle.serif(24, weight: .semibold))
                 .foregroundColor(StickyStyle.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
-            SpeakButton(text: text)
+            // Thẻ AI ghi cụm khác chữ trong ghi chú (đổi thì, sửa lỗi): nêu ra để người học tự quyết có sửa ghi chú không.
+            if model.stage != .ask, let p = card?.phrase.nilIfEmpty, TextTools.normalizeKey(p) != TextTools.normalizeKey(item.front) {
+                Text("Thẻ AI ghi: " + p)
+                    .font(.system(size: 12))
+                    .foregroundColor(StickyStyle.meta)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
     private var askArea: some View {
         HStack {
-            Button("Hiện đáp án") { model.onReveal() }.keyboardShortcut(.defaultAction)
-            Button("Để sau") { model.onSkip() }.keyboardShortcut(.cancelAction)
+            Button("Hiện nghĩa") { model.onReveal() }
+                .buttonStyle(InkButtonStyle())
+                .keyboardShortcut(.defaultAction)
+            Spacer()
+            skipButton
+        }
+        .padding(.top, 4)
+    }
+
+    private var skipButton: some View {
+        Button("Để sau 30 phút") { model.onSkip() }
+            .keyboardShortcut(.cancelAction)
+            .buttonStyle(.plain)
+            .font(.system(size: 13))
+            .foregroundColor(StickyStyle.meta)
+    }
+
+    /// Cụm mới: xem cụm và nghĩa, gõ lại một lần cho tay nhớ; app chấm rồi tự đóng như thẻ ôn.
+    private func copyArea(_ item: StudyItem) -> some View {
+        let meaning = card?.meaningVI.nilIfEmpty ?? item.hint ?? ""
+        return VStack(alignment: .leading, spacing: 0) {
+            phrase(item)
+            if !meaning.isEmpty {
+                Text(meaning).font(.system(size: 14)).foregroundColor(StickyStyle.mute)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 4)
+            }
+            if let ex = card?.examples.first {
+                Text(ex.en).font(StickyStyle.serif(14).italic()).foregroundColor(StickyStyle.mute)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 8)
+            }
+            InkField(placeholder: "Gõ lại cụm một lần rồi Enter", text: $model.answer, focus: $answering) {
+                if !model.answer.trimmingCharacters(in: .whitespaces).isEmpty { model.onAnswer() }
+            }
+            .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { answering = true } }
+            .padding(.top, 16)
+            HStack {
+                Spacer()
+                skipButton
+            }
+            .padding(.top, 12)
         }
     }
 
+    /// Thẻ ôn: chỉ nghĩa tiếng Việt và ô gõ. Ví dụ, cách dùng, nút chấm đều không nằm ở đây.
     private func recallArea(_ item: StudyItem) -> some View {
         let cue = card?.meaningVI.nilIfEmpty ?? item.hint ?? ""
-        let cloze = card?.examples.first.flatMap { AnswerCheck.cloze(sentence: $0.en, phrase: card?.phrase.nilIfEmpty ?? item.front) }
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 0) {
             Text(cue)
-                .font(.system(size: 20, weight: .semibold))
+                .font(StickyStyle.serif(26, weight: .medium))
                 .foregroundColor(StickyStyle.ink)
+                .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
-            if let cloze {
-                Text(cloze).font(.system(size: 13)).foregroundColor(StickyStyle.mute).fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 4)
+            // Enter ở ô trống không tính là "Không nhớ": một cú Enter thừa sau bước kết quả sẽ rơi vào thẻ kế.
+            InkField(placeholder: "Gõ cụm tiếng Anh rồi Enter", text: $model.answer, focus: $answering) {
+                if !model.answer.trimmingCharacters(in: .whitespaces).isEmpty { model.onAnswer() }
             }
+                .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { answering = true } }
+                .padding(.top, 18)
             HStack {
-                TextField("Gõ cụm tiếng Anh rồi Enter…", text: $model.answer)
-                    .textFieldStyle(.roundedBorder)
-                    .focused($answering)
-                    .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { answering = true } }
-                    .onSubmit { model.onAnswer() }
                 Button("Không nhớ") {
                     model.answer = ""
                     model.onAnswer()
                 }
-                .fixedSize()
-                Button("Để sau") { model.onSkip() }
-                    .keyboardShortcut(.cancelAction)
-                    .buttonStyle(.link)
-                    .foregroundColor(StickyStyle.mute)
-                    .fixedSize()
+                .buttonStyle(.plain)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(StickyStyle.ink)
+                Spacer()
+                skipButton
             }
-            .font(.system(size: 13))
+            .padding(.top, 14)
         }
     }
 
@@ -376,15 +542,17 @@ struct ReminderCardView: View {
     private func resultView(_ r: AnswerCheck.Result) -> some View {
         let title: String
         switch r.verdict {
-        case .correct: title = "✅ Đúng"
-        case .close: title = "🟡 Gần đúng"
-        case .wrong: title = r.typed.isEmpty ? "❌ Chưa nhớ" : "❌ Chưa đúng"
+        case .correct: title = "Gõ đúng cụm"
+        case .close: title = "Gần đúng cụm"
+        case .wrong: title = r.typed.isEmpty ? "Chưa nhớ cụm" : "Chưa đúng cụm"
         }
         return VStack(alignment: .leading, spacing: 3) {
             Text(title).font(.system(size: 13, weight: .semibold))
             if r.verdict != .correct && !r.typed.isEmpty {
                 Text("Bạn gõ: ").foregroundColor(StickyStyle.mute)
                     + marked(r.typed) { $0.foregroundColor(StickyStyle.bad).strikethrough() }
+            }
+            if r.verdict != .correct && !r.typed.isEmpty {
                 Text("Đúng là: ").foregroundColor(StickyStyle.mute)
                     + marked(r.target) { $0.foregroundColor(StickyStyle.good).bold() }
             }
@@ -417,7 +585,7 @@ struct ReminderCardView: View {
             }
             .frame(height: min(contentHeight, 420))
             .onPreferenceChange(ContentHeightKey.self) { contentHeight = $0 }
-            if model.mode == .reminder { gradeRow(item) }
+            if model.mode == .reminder { selfGrade }
         }
     }
 
@@ -482,10 +650,10 @@ struct ReminderCardView: View {
     private var links: some View {
         HStack(spacing: 16) {
             if let card, hasMore(card) {
-                Button(model.showMore ? "Thu gọn ▴" : "Xem thêm ▾") { model.showMore.toggle() }
+                Button(model.showMore ? "Thu gọn" : "Xem thêm") { model.showMore.toggle() }
             }
             if state.settings.aiEnabled && !model.practicing {
-                Button("✍️ Đặt câu") { model.practicing = true }
+                Button("Đặt câu") { model.practicing = true }
             }
         }
         .buttonStyle(.link)
@@ -514,43 +682,94 @@ struct ReminderCardView: View {
             if let e = model.errorText {
                 Text(e).font(.system(size: 12)).foregroundColor(StickyStyle.bad).fixedSize(horizontal: false, vertical: true)
             }
-            if let fb = model.feedback { FeedbackView(fb: fb, sentence: model.sentence).id("feedback") }
+            if let fb = model.feedback {
+                FeedbackView(model: model, fb: fb, sentence: model.sentence,
+                             hasCard: { state.item(forKey: TextTools.normalizeKey($0)) != nil })
+                    .id("feedback")
+            }
         }
     }
 
-    private func intervalText(_ g: Grade, _ item: StudyItem) -> String {
-        let now = Date()
-        let early = item.srs.phase != .new && item.srs.due > now
-        let next = Scheduler.apply(g, to: item.srs, now: now, early: early, config: state.schedulerConfig, calendar: state.settings.calendar)
-        let secs = max(0, next.due.timeIntervalSince(now))
-        if secs < 3600 { return "\(max(1, Int((secs / 60).rounded()))) phút" }
-        if secs < 86400 { return "\(Int((secs / 3600).rounded())) giờ" }
-        return "\(Int((secs / 86400).rounded(.up))) ngày"
+    /// Thẻ chưa có nghĩa để hỏi ngược: tự nhận nhớ hay chưa, không còn bốn mức chấm.
+    private var selfGrade: some View {
+        HStack {
+            Button("Chưa nhớ") { model.onGrade(.again) }
+                .buttonStyle(.plain)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(StickyStyle.red)
+            Spacer()
+            Button("Nhớ") { model.onGrade(.good) }
+                .buttonStyle(InkButtonStyle())
+                .keyboardShortcut(.defaultAction)
+        }
+    }
+}
+
+// MARK: - Kết quả: chỉ đúng hay sai
+
+/// Kết quả gõ cụm. Đúng: bút đỏ tích bên cụm. Sai: bút đỏ viết cụm đúng ngay trên chữ vừa gõ và gạch chữ sai.
+struct VerdictView: View {
+    let result: AnswerCheck.Result
+    let closing: String
+    @Local private var inked = false
+
+    private var title: String {
+        switch result.verdict {
+        case .correct: return "Đúng"
+        case .close: return "Gần đúng"
+        case .wrong: return result.typed.isEmpty ? "Chưa nhớ" : "Chưa đúng"
+        }
     }
 
-    private func gradeRow(_ item: StudyItem) -> some View {
-        let suggested = model.result?.grade ?? model.feedback?.suggestedGrade
-        // Đã tự chấm thì Enter nhận điểm đó; đang gõ câu ở ô đặt câu thì Enter để chấm câu, không chấm thẻ.
-        let enterGrade = model.practicing ? nil : model.result?.grade
-        return HStack(spacing: 8) {
-            ForEach(Grade.allCases, id: \.self) { g in
-                Button { model.onGrade(g) } label: {
-                    VStack(spacing: 1) {
-                        Text(g.label + (enterGrade == g ? " ↵" : "")).font(.system(size: 13, weight: .semibold))
-                        Text(intervalText(g, item)).font(.system(size: 9)).foregroundColor(Color.black.opacity(0.5))
+    private func words(_ tokens: [AnswerCheck.Token], mark: (Text) -> Text) -> Text {
+        tokens.enumerated().reduce(Text("")) { acc, e in
+            acc + Text(e.offset > 0 ? " " : "") + (e.element.wrong ? mark(Text(e.element.text)) : Text(e.element.text))
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Group {
+                if result.verdict == .correct {
+                    HStack(alignment: .center, spacing: 12) {
+                        TickShape()
+                            .trim(from: 0, to: inked ? 1 : 0)
+                            .stroke(StickyStyle.red, style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round))
+                            .frame(width: 22, height: 17)
+                        words(result.target) { $0 }
+                            .font(StickyStyle.serif(24, weight: .semibold))
+                            .foregroundColor(StickyStyle.ink)
                     }
-                    .frame(maxWidth: .infinity)
+                } else if result.typed.isEmpty {
+                    words(result.target) { $0 }
+                        .font(StickyStyle.serif(24, weight: .semibold).italic())
+                        .foregroundColor(StickyStyle.red)
+                        .opacity(inked ? 1 : 0)
+                } else {
+                    VStack(alignment: .leading, spacing: 2) {
+                        words(result.target) { $0.underline(true, color: StickyStyle.red) }
+                            .font(StickyStyle.serif(22).italic())
+                            .foregroundColor(StickyStyle.red)
+                            .opacity(inked ? 1 : 0)
+                            .offset(y: inked ? 0 : 4)
+                        // Thiếu chữ thì chữ gõ không có từ nào sai để gạch riêng: gạch cả dòng, như cô sửa bài.
+                        words(result.typed) { $0 }
+                            .strikethrough(inked, color: StickyStyle.red)
+                            .font(StickyStyle.serif(22))
+                            .foregroundColor(StickyStyle.ink)
+                    }
                 }
-                .buttonStyle(GradeButtonStyle(highlight: suggested == g))
-                .keyboardShortcut(KeyEquivalent(Character(String(g.rawValue + 1))), modifiers: [])
-                .help("Phím \(g.rawValue + 1)")
             }
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, 6)
+            (Text(title).fontWeight(.semibold).foregroundColor(result.verdict == .correct ? StickyStyle.ink : StickyStyle.red)
+                + Text(closing.isEmpty ? "" : " · " + closing).foregroundColor(StickyStyle.meta))
+                .font(.system(size: 12.5))
+                .padding(.top, 14)
         }
-        .foregroundColor(StickyStyle.ink)
-        .background {
-            if let g = enterGrade {
-                Button("") { model.onGrade(g) }.keyboardShortcut(.defaultAction).frame(width: 0, height: 0).opacity(0)
-            }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onAppear {
+            withAnimation(.easeOut(duration: 0.35).delay(0.12)) { inked = true }
         }
     }
 }
@@ -599,7 +818,7 @@ struct TranslateView: View {
             .onPreferenceChange(ContentHeightKey.self) { contentHeight = $0 }
             HStack {
                 if model.hasNote && !model.noteIsStudy && !model.added.isEmpty {
-                    Text("Bật 🎓 trên ghi chú để được nhắc học cụm vừa thêm.").font(.system(size: 11)).foregroundColor(StickyStyle.mute)
+                    Text("Bật học (nút hình mũ ở góc ghi chú) để được nhắc cụm vừa thêm.").font(.system(size: 11)).foregroundColor(StickyStyle.mute)
                 }
                 Spacer()
                 Button("Đóng") { model.onClose() }.keyboardShortcut(.cancelAction)
@@ -631,9 +850,8 @@ struct TranslateView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(alignment: .top, spacing: 6) {
                         Text(o.en).font(.system(size: 16, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
-                        SpeakButton(text: o.en)
                         Spacer(minLength: 4)
-                        Button(model.added.contains(o.en) ? "Đã thêm ✓" : "＋ Thêm") {
+                        Button(model.added.contains(o.en) ? "Đã thêm" : "Thêm") {
                             model.added.insert(o.en)
                             model.onAdd(o.en, model.vi)
                         }
@@ -652,7 +870,7 @@ struct TranslateView: View {
                     SectionTitle(text: "Cụm đáng nhớ")
                     Text(k).font(.system(size: 13, weight: .medium))
                     Spacer()
-                    Button(model.added.contains(k) ? "Đã thêm ✓" : "＋ Thêm") {
+                    Button(model.added.contains(k) ? "Đã thêm" : "Thêm") {
                         model.added.insert(k)
                         model.onAdd(k, "")
                     }
@@ -671,6 +889,8 @@ struct TranslateView: View {
 struct SessionEndView: View {
     let done: Int
     let counts: Scheduler.Counts
+    let study: AppState.StudyCounts
+    var week = ""
     var onAhead: () -> Void
     var onMoreNew: () -> Void
     var onClose: () -> Void
@@ -686,13 +906,16 @@ struct SessionEndView: View {
                 }
                 .buttonStyle(.plain).foregroundColor(StickyStyle.mute)
             }
-            Text(done > 0 ? "Xong \(done) thẻ 👍" : "Hôm nay chưa có thẻ nào đến hạn")
-                .font(.system(size: 18, weight: .semibold)).foregroundColor(StickyStyle.ink)
-            Text("\(counts.due) thẻ đến hạn · \(counts.fresh) cụm mới chưa học · \(counts.learned) cụm đang nhớ")
+            Text(done > 0 ? "Xong \(done) thẻ." : "Hôm nay chưa có thẻ nào đến hạn")
+                .font(StickyStyle.serif(20, weight: .semibold)).foregroundColor(StickyStyle.ink)
+            Text("Đang học \(study.active)/\(study.limit) · đã thuộc \(study.mastered) · \(study.waiting) cụm mới chờ · \(counts.due) đến hạn")
                 .font(.system(size: 12)).foregroundColor(StickyStyle.mute)
+            if !week.isEmpty {
+                Text("Tuần này: " + week).font(.system(size: 12)).foregroundColor(StickyStyle.mute)
+            }
             HStack {
                 if counts.learned > 0 { Button("Ôn trước vài thẻ") { onAhead() } }
-                if counts.fresh > 0 { Button("Học thêm cụm mới") { onMoreNew() } }
+                if counts.fresh > 0 && study.freeSlots > 0 { Button("Học thêm cụm mới") { onMoreNew() } }
                 Spacer()
                 Button("Đóng") { onClose() }.keyboardShortcut(.cancelAction)
             }

@@ -1,0 +1,463 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-04T12:40:00+07:00",
+  "title": "Design System: StickyLearn",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "primary",
+        "displayName": "Purple Ink",
+        "canonical": "color(srgb 0.294 0.165 0.549)",
+        "tonalRamp": [
+          "#0C0817",
+          "#291650",
+          "#492889",
+          "#674AAE",
+          "#886DD4",
+          "#AA90FB",
+          "#CBBFFF",
+          "#EFECFE"
+        ]
+      },
+      "ink-soft": {
+        "role": "secondary",
+        "displayName": "Faded Ink",
+        "canonical": "color(srgb 0.361 0.294 0.533)",
+        "tonalRamp": [
+          "#0C0912",
+          "#291E3F",
+          "#48356D",
+          "#67558F",
+          "#8876B3",
+          "#AB99D9",
+          "#CDC2EB",
+          "#EFEDF8"
+        ]
+      },
+      "red-pen": {
+        "role": "tertiary",
+        "displayName": "Red Pen",
+        "canonical": "color(srgb 0.816 0.192 0.176)",
+        "tonalRamp": [
+          "#190403",
+          "#4C0204",
+          "#80040A",
+          "#B70B14",
+          "#E0413A",
+          "#FD7569",
+          "#FEB3AA",
+          "#FFE9E6"
+        ]
+      },
+      "red-margin": {
+        "role": "tertiary",
+        "displayName": "Margin Red",
+        "canonical": "color(srgb 0.816 0.192 0.176 / 0.45)",
+        "tonalRamp": [
+          "#190403",
+          "#4C0204",
+          "#80040A",
+          "#B70B14",
+          "#E0413A",
+          "#FD7569",
+          "#FEB3AA",
+          "#FFE9E6"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Ivory Paper",
+        "canonical": "color(srgb 0.984 0.980 0.961)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#262523",
+          "#43423E",
+          "#62615D",
+          "#83827E",
+          "#A6A5A1",
+          "#CAC9C6",
+          "#EEEEEE"
+        ]
+      },
+      "meta": {
+        "role": "neutral",
+        "displayName": "Pencil Violet",
+        "canonical": "color(srgb 0.416 0.384 0.514)",
+        "tonalRamp": [
+          "#0B0A0F",
+          "#262232",
+          "#443D58",
+          "#645C79",
+          "#857D9B",
+          "#A89FBF",
+          "#CBC6DA",
+          "#EFEDF3"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Notebook Rule",
+        "canonical": "color(srgb 0.431 0.549 0.784 / 0.24)",
+        "tonalRamp": [
+          "#070B13",
+          "#142444",
+          "#263F75",
+          "#446098",
+          "#6481BD",
+          "#85A5E2",
+          "#B5CAF1",
+          "#E9EFF9"
+        ]
+      },
+      "field": {
+        "role": "neutral",
+        "displayName": "Field White",
+        "canonical": "color(srgb 1 1 1)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "note-yellow": {
+        "role": "neutral",
+        "displayName": "Sticky Yellow (default note paper)",
+        "canonical": "color(srgb 1.000 0.953 0.545)",
+        "tonalRamp": [
+          "#0D0C02",
+          "#2A2600",
+          "#4A4306",
+          "#6D6302",
+          "#918405",
+          "#B4A83D",
+          "#D2CC90",
+          "#F1EFE0"
+        ]
+      },
+      "note-blue": {
+        "role": "neutral",
+        "displayName": "Sticky Blue",
+        "canonical": "color(srgb 0.718 0.882 1.000)",
+        "tonalRamp": [
+          "#070C10",
+          "#112836",
+          "#20465F",
+          "#406680",
+          "#6188A3",
+          "#83ABC7",
+          "#B4CDDF",
+          "#E9EFF4"
+        ]
+      },
+      "note-green": {
+        "role": "neutral",
+        "displayName": "Sticky Green",
+        "canonical": "color(srgb 0.784 0.961 0.659)",
+        "tonalRamp": [
+          "#080D05",
+          "#162C01",
+          "#2A4D01",
+          "#476E25",
+          "#689048",
+          "#8AB46A",
+          "#B8D3A6",
+          "#EAF1E5"
+        ]
+      },
+      "note-pink": {
+        "role": "neutral",
+        "displayName": "Sticky Pink",
+        "canonical": "color(srgb 1.000 0.784 0.867)",
+        "tonalRamp": [
+          "#10090C",
+          "#361B27",
+          "#5E3245",
+          "#805164",
+          "#A37285",
+          "#C894A8",
+          "#E0BECB",
+          "#F5ECEF"
+        ]
+      },
+      "note-purple": {
+        "role": "neutral",
+        "displayName": "Sticky Lilac",
+        "canonical": "color(srgb 0.882 0.800 1.000)",
+        "tonalRamp": [
+          "#0C0A10",
+          "#2A1F38",
+          "#4A3861",
+          "#6A5783",
+          "#8B78A6",
+          "#AE9ACB",
+          "#CFC3E2",
+          "#F0EDF5"
+        ]
+      },
+      "note-gray": {
+        "role": "neutral",
+        "displayName": "Sticky Gray",
+        "canonical": "color(srgb 0.878 0.878 0.878)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Recall Cue",
+        "purpose": "The Vietnamese cue on a recall card (serif 26pt medium, +2pt line spacing)."
+      },
+      "headline": {
+        "displayName": "Card Phrase",
+        "purpose": "The phrase on ask and copy cards, in a correct or forgot verdict, and in the Danh sách cụm detail pane; italic red when the pen writes a forgotten answer."
+      },
+      "correction": {
+        "displayName": "Correction",
+        "purpose": "Wrong or close verdict: right phrase in red italic above, typed phrase in purple regular below."
+      },
+      "title": {
+        "displayName": "Next Phrase",
+        "purpose": "The upcoming phrase in the Lịch nhắc status block."
+      },
+      "field": {
+        "displayName": "Answer Field",
+        "purpose": "Text typed into the card answer field."
+      },
+      "note-body": {
+        "displayName": "Note Body",
+        "purpose": "All note text at the note's font size (default 14pt, range 9–40pt); line height = round(size × 2.05)."
+      },
+      "phrase-row": {
+        "displayName": "Phrase Row",
+        "purpose": "Phrases in Lịch nhắc and Danh sách cụm rows."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Card text buttons, AI card detail, empty states."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Note footer, card header, list meanings, day-heading notes."
+      },
+      "button": {
+        "displayName": "Ink Button",
+        "purpose": "Label of the single ink-filled primary button."
+      },
+      "verdict-label": {
+        "displayName": "Verdict Line",
+        "purpose": "Verdict word at 600 ('Đúng' in ink; 'Gần đúng', 'Chưa đúng', 'Chưa nhớ' in red) then ' · lần tới …' in meta. Sentence case, no tracking."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "List status, 'quên N lần'; Lịch nhắc footer uses 11.5pt."
+      },
+      "mark-label": {
+        "displayName": "Mark Label",
+        "purpose": "The pen's written marks 'mới', 'chờ', 'đến hạn'; the only sans inside a note page."
+      },
+      "mono": {
+        "displayName": "Pattern Mono",
+        "purpose": "Sentence patterns and IPA in AI card detail only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "window-shadow",
+        "value": "macOS system window shadow (NSWindow.hasShadow = true); snippets approximate it as 0 10px 30px rgba(0,0,0,0.16)",
+        "purpose": "Note windows and the floating card panel. The only shadow in the system."
+      },
+      {
+        "name": "card-hairline",
+        "value": "0 0 0 0.5px rgba(0,0,0,0.12)",
+        "purpose": "Edge of the ivory card shell so it reads against a white desktop."
+      }
+    ],
+    "motion": [
+      {
+        "name": "verdict-ink-in",
+        "value": "ease-out 350ms, 120ms delay",
+        "purpose": "Correct: the red tick draws stroke by stroke (trim 0→1). Wrong/close: the red correction fades in and rises 4pt. Forgot: the red answer fades in."
+      },
+      {
+        "name": "verdict-hold-correct",
+        "value": "1500ms",
+        "purpose": "Time a correct verdict stays before the card closes or moves to the next card. Enter or Esc skips it."
+      },
+      {
+        "name": "verdict-hold-other",
+        "value": "3200ms",
+        "purpose": "Time a close, wrong or forgot verdict stays before the card closes. Enter or Esc skips it."
+      },
+      {
+        "name": "done-hold",
+        "value": "900ms",
+        "purpose": "'Đã ghi: …' after a self-grade, then the card closes."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Ink Button",
+      "kind": "button",
+      "refersTo": "button-ink",
+      "description": "The single primary action per surface: 'Ôn ngay', 'Hiện nghĩa', 'Nhớ'. Default (Return) action.",
+      "html": "<button class=\"ds-btn-ink\">Ôn ngay</button>",
+      "css": ".ds-btn-ink { font: 600 12px -apple-system, BlinkMacSystemFont, \"SF Pro Text\", system-ui, sans-serif; color: #FBFAF5; background: #4B2A8C; height: 24px; padding: 0 12px; border: none; border-radius: 6px; cursor: default; } .ds-btn-ink:active { background: rgba(75,42,140,0.8); } .ds-btn-ink:focus-visible { outline: 5px auto -webkit-focus-ring-color; outline-offset: 1px; }"
+    },
+    {
+      "name": "Ink Field",
+      "kind": "input",
+      "refersTo": "input-ink",
+      "description": "The reminder-card answer field: white, hairline faded-ink border, serif purple text, focuses itself.",
+      "html": "<input class=\"ds-input-ink\" type=\"text\" placeholder=\"Gõ cụm tiếng Anh rồi Enter\">",
+      "css": ".ds-input-ink { width: 376px; height: 40px; padding: 0 12px; box-sizing: border-box; font: 400 16px \"New York\", ui-serif, Georgia, serif; color: #4B2A8C; caret-color: #4B2A8C; background: #FFFFFF; border: 1px solid rgba(108,90,149,0.45); border-radius: 8px; outline: none; } .ds-input-ink::placeholder { color: rgba(0,0,0,0.25); }"
+    },
+    {
+      "name": "Pen Marks",
+      "kind": "custom",
+      "refersTo": "pen-mark",
+      "description": "The shared red-pen vocabulary in a 26×18pt slot: tick, double tick, short tick, circle (due), 'mới', 'chờ' (meta, held by the Sổ lỗi), cross (forgot, Lịch nhắc only).",
+      "html": "<div class=\"ds-marks\"><figure><svg class=\"ds-mk\" viewBox=\"0 0 26 18\" width=\"26\" height=\"18\" fill=\"none\" stroke=\"#D0312D\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 8.5 L10.5 13 L20.5 2.5\"/></svg><figcaption>remembered</figcaption></figure><figure><svg class=\"ds-mk\" viewBox=\"0 0 26 18\" width=\"26\" height=\"18\" fill=\"none\" stroke=\"#D0312D\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 8.5 L7.5 13 L17.5 2.5 M9 8.5 L13.5 13 L23.5 2.5\"/></svg><figcaption>mastered</figcaption></figure><figure><svg class=\"ds-mk\" viewBox=\"0 0 26 18\" width=\"26\" height=\"18\" fill=\"none\" stroke=\"#D0312D\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 8.5 L11.5 13 L15.5 9.5\"/></svg><figcaption>shaky</figcaption></figure><figure><svg class=\"ds-mk\" viewBox=\"0 0 26 18\" width=\"26\" height=\"18\" fill=\"none\" stroke=\"#D0312D\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"13\" cy=\"9\" r=\"7\"/></svg><figcaption>due</figcaption></figure><figure><span class=\"ds-mk-text\">mới</span><figcaption>new</figcaption></figure><figure><span class=\"ds-mk-text ds-mk-wait\">chờ</span><figcaption>held</figcaption></figure><figure><svg class=\"ds-mk\" viewBox=\"0 0 26 18\" width=\"26\" height=\"18\" fill=\"none\" stroke=\"#D0312D\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 4 L18 14 M18 4 L8 14\"/></svg><figcaption>forgot</figcaption></figure></div>",
+      "css": ".ds-marks { display: flex; gap: 18px; padding: 16px 20px; background: #FFF38B; } .ds-marks figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; } .ds-mk { display: block; width: 26px; height: 18px; } .ds-mk-text { display: flex; align-items: center; justify-content: center; width: 26px; height: 18px; font: 600 10.5px -apple-system, BlinkMacSystemFont, \"SF Pro Text\", system-ui, sans-serif; color: #D0312D; } .ds-mk-wait { color: #4B2A8C; } .ds-marks figcaption { font: 11px -apple-system, BlinkMacSystemFont, \"SF Pro Text\", system-ui, sans-serif; color: #5C4B88; }"
+    },
+    {
+      "name": "Note Page",
+      "kind": "custom",
+      "refersTo": "note-page",
+      "description": "The sticky note in study mode: ruled rows (round(size × 2.05)), 44pt gutter with pen marks, 1px margin-red line, due underline + 'đến hạn', meanings in faded ink, 36pt footer.",
+      "html": "<div class=\"ds-note\"><div class=\"ds-note-bar\"><span class=\"ds-note-close\"></span></div><div class=\"ds-note-page\"><div class=\"ds-note-line\"><svg class=\"ds-mk\" viewBox=\"0 0 26 18\" width=\"26\" height=\"18\" fill=\"none\" stroke=\"#D0312D\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 8.5 L10.5 13 L20.5 2.5\"/></svg><span>It depends.</span><span class=\"ds-note-soft\">    Tuỳ</span></div><div class=\"ds-note-line\"><svg class=\"ds-mk\" viewBox=\"0 0 26 18\" width=\"26\" height=\"18\" fill=\"none\" stroke=\"#D0312D\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 8.5 L7.5 13 L17.5 2.5 M9 8.5 L13.5 13 L23.5 2.5\"/></svg><span>in a while</span><span class=\"ds-note-soft\">    lâu rồi</span></div><div class=\"ds-note-line\"><svg class=\"ds-mk\" viewBox=\"0 0 26 18\" width=\"26\" height=\"18\" fill=\"none\" stroke=\"#D0312D\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"13\" cy=\"9\" r=\"7\"/></svg><span class=\"ds-note-due-ph\">cut down on</span><span class=\"ds-note-soft\">    cắt giảm</span><span class=\"ds-note-due-label\">đến hạn</span></div><div class=\"ds-note-line\"><svg class=\"ds-mk\" viewBox=\"0 0 26 18\" width=\"26\" height=\"18\" fill=\"none\" stroke=\"#D0312D\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 8.5 L11.5 13 L15.5 9.5\"/></svg><span>put them to bed</span></div><div class=\"ds-note-line\"><span class=\"ds-note-mk-text\">mới</span><span>deal with a complaint</span></div><div class=\"ds-note-line\"><span class=\"ds-note-mk-text ds-note-wait\">chờ</span><span>There's lots of</span></div><div class=\"ds-note-line ds-note-soft\">Có… ở đâu đó: dùng There is / There are.</div><div class=\"ds-note-line\"></div></div><div class=\"ds-note-footer\"><span>18 cụm</span><span class=\"ds-note-due\">1 đến hạn</span><span class=\"ds-note-soft\">13 đã tích</span><span class=\"ds-note-sp\"></span><span class=\"ds-note-soft\">Giải thích dòng</span><button class=\"ds-note-btn\">Ôn ngay</button></div></div>",
+      "css": ".ds-note { width: 340px; background: #FFF38B; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 0.5px rgba(0,0,0,0.15), 0 10px 30px rgba(0,0,0,0.16); } .ds-note-bar { height: 28px; display: flex; align-items: center; padding: 0 9px; } .ds-note-close { width: 12px; height: 12px; border-radius: 50%; background: rgba(0,0,0,0.12); } .ds-note-page { position: relative; padding-right: 8px; } .ds-note-page::before { content: \"\"; position: absolute; left: 43px; top: 0; bottom: 0; width: 1px; background: rgba(208,49,45,0.45); } .ds-note-line { position: relative; height: 29px; box-sizing: border-box; padding: 0 0 6px 49px; display: flex; align-items: flex-end; border-bottom: 1px solid rgba(110,140,200,0.24); font: 400 14px/1 \"New York\", ui-serif, Georgia, serif; color: #4B2A8C; white-space: pre; } .ds-note-line .ds-mk { position: absolute; left: 9px; bottom: 4px; width: 26px; height: 18px; } .ds-note-mk-text { position: absolute; left: 0; bottom: 7px; width: 44px; text-align: center; font: 600 10.5px -apple-system, BlinkMacSystemFont, \"SF Pro Text\", system-ui, sans-serif; color: #D0312D; } .ds-note-wait { color: #4B2A8C; } .ds-note-soft { color: #5C4B88; } .ds-note-due-ph { text-decoration: underline 2px #D0312D; text-underline-offset: 3px; } .ds-note-due-label { margin-left: 10px; font: 600 10.5px -apple-system, BlinkMacSystemFont, \"SF Pro Text\", system-ui, sans-serif; color: #D0312D; } .ds-note-footer { height: 36px; display: flex; align-items: center; gap: 12px; padding: 0 10px 0 14px; font: 12px -apple-system, BlinkMacSystemFont, \"SF Pro Text\", system-ui, sans-serif; color: #4B2A8C; background: linear-gradient(rgba(0,0,0,0.045), rgba(0,0,0,0.045)), #FFF38B; } .ds-note-due { font-weight: 600; color: #D0312D; } .ds-note-sp { flex: 1; } .ds-note-btn { font: 600 12px -apple-system, BlinkMacSystemFont, \"SF Pro Text\", system-ui, sans-serif; color: #FBFAF5; background: #4B2A8C; height: 24px; padding: 0 12px; border: none; border-radius: 6px; } .ds-note-btn:active { background: rgba(75,42,140,0.8); } .ds-note-btn:focus-visible { outline: 5px auto -webkit-focus-ring-color; outline-offset: 1px; }"
+    },
+    {
+      "name": "Reminder Card (recall)",
+      "kind": "card",
+      "refersTo": "reminder-card",
+      "description": "The correction slip: header 'HH:mm · lần N', Vietnamese cue in serif 26pt, ink field, 'Không nhớ' … 'Để sau 30 phút'.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-head\"><span>12:10 · lần 3</span><span class=\"ds-card-sp\"></span><svg class=\"ds-card-x\" viewBox=\"0 0 18 18\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"#5C4B88\" stroke-width=\"1.8\" stroke-linecap=\"round\"><path d=\"M5.5 5.5 L12.5 12.5 M12.5 5.5 L5.5 12.5\"/></svg></div><div class=\"ds-card-cue\">xử lý, giải quyết một khiếu nại</div><input class=\"ds-card-field\" type=\"text\" placeholder=\"Gõ cụm tiếng Anh rồi Enter\"><div class=\"ds-card-row\"><button class=\"ds-card-text ds-card-strong\">Không nhớ</button><span class=\"ds-card-sp\"></span><button class=\"ds-card-text\">Để sau 30 phút</button></div></div>",
+      "css": ".ds-card { width: 420px; box-sizing: border-box; padding: 16px 22px 18px; background: #FBFAF5; border-radius: 12px; box-shadow: 0 0 0 0.5px rgba(0,0,0,0.12), 0 10px 30px rgba(0,0,0,0.16); font-family: -apple-system, BlinkMacSystemFont, \"SF Pro Text\", system-ui, sans-serif; } .ds-card-head { display: flex; align-items: center; gap: 10px; font-size: 12px; color: #6A6283; } .ds-card-x { width: 18px; height: 18px; } .ds-card-sp { flex: 1; } .ds-card-cue { margin-top: 14px; font: 500 26px/1.3 \"New York\", ui-serif, Georgia, serif; color: #4B2A8C; } .ds-card-field { display: block; width: 100%; box-sizing: border-box; margin-top: 18px; height: 40px; padding: 0 12px; font: 400 16px \"New York\", ui-serif, Georgia, serif; color: #4B2A8C; caret-color: #4B2A8C; background: #FFFFFF; border: 1px solid rgba(108,90,149,0.45); border-radius: 8px; outline: none; } .ds-card-field::placeholder { color: rgba(0,0,0,0.25); } .ds-card-row { display: flex; align-items: center; margin-top: 14px; } .ds-card-text { font: 400 13px -apple-system, BlinkMacSystemFont, \"SF Pro Text\", system-ui, sans-serif; color: #6A6283; background: none; border: none; padding: 0; cursor: default; } .ds-card-strong { font-weight: 600; color: #4B2A8C; } .ds-card-text:focus-visible { outline: 5px auto -webkit-focus-ring-color; outline-offset: 1px; }"
+    },
+    {
+      "name": "Verdict (correct)",
+      "kind": "card",
+      "refersTo": "reminder-card",
+      "description": "A 22×17pt red tick draws itself beside the purple phrase; closes after 1.5 s.",
+      "html": "<div class=\"ds-vd\"><div class=\"ds-vd-head\"><span>12:10 · lần 3</span><span class=\"ds-vd-sp\"></span><svg class=\"ds-vd-x\" viewBox=\"0 0 18 18\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"#5C4B88\" stroke-width=\"1.8\" stroke-linecap=\"round\"><path d=\"M5.5 5.5 L12.5 12.5 M12.5 5.5 L5.5 12.5\"/></svg></div><div class=\"ds-vd-main\"><svg class=\"ds-vd-tick\" viewBox=\"0 0 26 21\" width=\"26\" height=\"21\"><path d=\"M2 11.35 L9.92 19 L24 2\"/></svg><span class=\"ds-vd-phrase\">get on well with</span></div><div class=\"ds-vd-next\"><b class=\"ds-vd-word\">Đúng</b> · lần tới mai 08:10</div></div>",
+      "css": ".ds-vd { width: 420px; box-sizing: border-box; padding: 16px 22px 18px; background: #FBFAF5; border-radius: 12px; box-shadow: 0 0 0 0.5px rgba(0,0,0,0.12), 0 10px 30px rgba(0,0,0,0.16); font-family: -apple-system, BlinkMacSystemFont, \"SF Pro Text\", system-ui, sans-serif; } .ds-vd-head { display: flex; align-items: center; font-size: 12px; color: #6A6283; margin-bottom: 10px; } .ds-vd-sp { flex: 1; } .ds-vd-x { width: 18px; height: 18px; } .ds-vd-main { display: flex; align-items: center; gap: 12px; margin-top: 10px; } .ds-vd-tick { width: 26px; height: 21px; margin: -2px; flex: none; fill: none; stroke: #D0312D; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 34; stroke-dashoffset: 34; animation: ds-vd-ink 0.35s ease-out 0.12s forwards; } .ds-vd-phrase { font: 600 24px \"New York\", ui-serif, Georgia, serif; color: #4B2A8C; } .ds-vd-next { margin-top: 14px; font-size: 12.5px; color: #6A6283; } @keyframes ds-vd-ink { to { stroke-dashoffset: 0; } } @media (prefers-reduced-motion: reduce) { .ds-vd-tick { animation: none; stroke-dashoffset: 0; } } .ds-vd-word { font-weight: 600; color: #4B2A8C; }"
+    },
+    {
+      "name": "Verdict (wrong or close)",
+      "kind": "card",
+      "refersTo": "reminder-card",
+      "description": "Red label; the red pen writes the right phrase (differing words underlined) over the typed phrase (wrong words struck through); closes after 3.2 s.",
+      "html": "<div class=\"ds-vw\"><div class=\"ds-vw-head\"><span>12:10 · lần 3</span><span class=\"ds-vw-sp\"></span><svg class=\"ds-vw-x\" viewBox=\"0 0 18 18\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"#5C4B88\" stroke-width=\"1.8\" stroke-linecap=\"round\"><path d=\"M5.5 5.5 L12.5 12.5 M12.5 5.5 L5.5 12.5\"/></svg></div><div class=\"ds-vw-fix\">deal <u>with</u> a complaint</div><div class=\"ds-vw-typed\"><s>deal about a complaint</s></div><div class=\"ds-vw-next\"><b class=\"ds-vw-word\">Chưa đúng</b> · lần tới 12:49</div></div>",
+      "css": ".ds-vw { width: 420px; box-sizing: border-box; padding: 16px 22px 18px; background: #FBFAF5; border-radius: 12px; box-shadow: 0 0 0 0.5px rgba(0,0,0,0.12), 0 10px 30px rgba(0,0,0,0.16); font-family: -apple-system, BlinkMacSystemFont, \"SF Pro Text\", system-ui, sans-serif; } .ds-vw-head { display: flex; align-items: center; font-size: 12px; color: #6A6283; margin-bottom: 10px; } .ds-vw-sp { flex: 1; } .ds-vw-x { width: 18px; height: 18px; } .ds-vw-fix { margin-top: 10px; font: italic 400 22px \"New York\", ui-serif, Georgia, serif; color: #D0312D; animation: ds-vw-rise 0.35s ease-out 0.12s both; } .ds-vw-fix u { text-decoration-color: #D0312D; } .ds-vw-typed { margin-top: 2px; font: 400 22px \"New York\", ui-serif, Georgia, serif; color: #4B2A8C; } .ds-vw-typed s { text-decoration-color: #D0312D; } .ds-vw-next { margin-top: 14px; font-size: 12.5px; color: #6A6283; } @keyframes ds-vw-rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } } @media (prefers-reduced-motion: reduce) { .ds-vw-fix { animation: none; } } .ds-vw-word { font-weight: 600; color: #D0312D; }"
+    },
+    {
+      "name": "Schedule Rows",
+      "kind": "custom",
+      "refersTo": "schedule-row",
+      "description": "Lịch nhắc as a class register: day heading, then 30pt rows of time, pen mark, phrase + meaning, status, alarm menu. Due rows in red.",
+      "html": "<div class=\"ds-sch\"><div class=\"ds-sch-head\"><span class=\"ds-sch-day\">Hôm nay, Thứ Sáu 4/12</span><span class=\"ds-sch-note\">đã ôn 9 lần</span></div><div class=\"ds-sch-row\"><span class=\"ds-sch-time\">08:30</span><svg class=\"ds-sch-mk\" viewBox=\"0 0 26 18\" width=\"26\" height=\"18\" fill=\"none\" stroke=\"#D0312D\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6.5 9.5 L11.2 14 L19.5 4\"/></svg><span class=\"ds-sch-ph\">focus on</span><span class=\"ds-sch-mean\">tập trung vào (+ V-ing)</span><span class=\"ds-sch-sp\"></span><span class=\"ds-sch-status\">nhớ</span><svg class=\"ds-sch-alarm\" viewBox=\"0 0 18 18\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"#6A6283\" stroke-width=\"1.4\" stroke-linecap=\"round\"><circle cx=\"9\" cy=\"10\" r=\"5.5\"/><path d=\"M9 7.2 V10 L10.8 11.4 M3.2 5 L5.2 3.2 M14.8 5 L12.8 3.2 M5.5 15 L4.5 16 M12.5 15 L13.5 16\"/></svg></div><div class=\"ds-sch-row\"><span class=\"ds-sch-time\">08:31</span><svg class=\"ds-sch-mk\" viewBox=\"0 0 26 18\" width=\"26\" height=\"18\" fill=\"none\" stroke=\"#D0312D\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8.5 7.8 L13 12 L17.5 8.4\"/></svg><span class=\"ds-sch-ph\">put them to bed</span><span class=\"ds-sch-mean\">cho (bọn trẻ) đi ngủ</span><span class=\"ds-sch-sp\"></span><span class=\"ds-sch-status\">khó</span><svg class=\"ds-sch-alarm\" viewBox=\"0 0 18 18\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"#6A6283\" stroke-width=\"1.4\" stroke-linecap=\"round\"><circle cx=\"9\" cy=\"10\" r=\"5.5\"/><path d=\"M9 7.2 V10 L10.8 11.4 M3.2 5 L5.2 3.2 M14.8 5 L12.8 3.2 M5.5 15 L4.5 16 M12.5 15 L13.5 16\"/></svg></div><div class=\"ds-sch-row\"><span class=\"ds-sch-time\">09:03</span><svg class=\"ds-sch-mk\" viewBox=\"0 0 26 18\" width=\"26\" height=\"18\" fill=\"none\" stroke=\"#D0312D\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8.5 4.5 L17.5 13.5 M17.5 4.5 L8.5 13.5\"/></svg><span class=\"ds-sch-ph\">but i still enjoy it</span><span class=\"ds-sch-mean\">nhưng tôi vẫn thích nó</span><span class=\"ds-sch-sp\"></span><span class=\"ds-sch-status\">quên</span><svg class=\"ds-sch-alarm\" viewBox=\"0 0 18 18\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"#6A6283\" stroke-width=\"1.4\" stroke-linecap=\"round\"><circle cx=\"9\" cy=\"10\" r=\"5.5\"/><path d=\"M9 7.2 V10 L10.8 11.4 M3.2 5 L5.2 3.2 M14.8 5 L12.8 3.2 M5.5 15 L4.5 16 M12.5 15 L13.5 16\"/></svg></div><div class=\"ds-sch-row\"><span class=\"ds-sch-time ds-sch-urgent\">bây giờ</span><svg class=\"ds-sch-mk\" viewBox=\"0 0 26 18\" width=\"26\" height=\"18\" fill=\"none\" stroke=\"#D0312D\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"13\" cy=\"9\" r=\"6.5\" stroke-width=\"1.8\"/></svg><span class=\"ds-sch-ph\">deal with a complaint</span><span class=\"ds-sch-mean\">xử lý một khiếu nại</span><span class=\"ds-sch-sp\"></span><span class=\"ds-sch-status ds-sch-urgent\">đến hạn</span><svg class=\"ds-sch-alarm\" viewBox=\"0 0 18 18\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"#6A6283\" stroke-width=\"1.4\" stroke-linecap=\"round\"><circle cx=\"9\" cy=\"10\" r=\"5.5\"/><path d=\"M9 7.2 V10 L10.8 11.4 M3.2 5 L5.2 3.2 M14.8 5 L12.8 3.2 M5.5 15 L4.5 16 M12.5 15 L13.5 16\"/></svg></div><div class=\"ds-sch-row\"><span class=\"ds-sch-time\">12:40</span><span class=\"ds-sch-mk\"></span><span class=\"ds-sch-ph\">It depends.</span><span class=\"ds-sch-mean\">Tuỳ</span><span class=\"ds-sch-sp\"></span><span class=\"ds-sch-status\">lần 7</span><svg class=\"ds-sch-alarm\" viewBox=\"0 0 18 18\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"#6A6283\" stroke-width=\"1.4\" stroke-linecap=\"round\"><circle cx=\"9\" cy=\"10\" r=\"5.5\"/><path d=\"M9 7.2 V10 L10.8 11.4 M3.2 5 L5.2 3.2 M14.8 5 L12.8 3.2 M5.5 15 L4.5 16 M12.5 15 L13.5 16\"/></svg></div></div>",
+      "css": ".ds-sch { width: 540px; background: #FBFAF5; padding-bottom: 12px; font-family: -apple-system, BlinkMacSystemFont, \"SF Pro Text\", system-ui, sans-serif; } .ds-sch-head { display: flex; align-items: baseline; gap: 10px; padding: 16px 22px 4px; } .ds-sch-day { font-size: 13px; font-weight: 600; color: #4B2A8C; } .ds-sch-note { font-size: 12px; color: #6A6283; } .ds-sch-row { display: flex; align-items: center; height: 30px; padding: 0 22px; } .ds-sch-time { width: 80px; flex: none; font-size: 12.5px; font-variant-numeric: tabular-nums; color: #6A6283; white-space: nowrap; } .ds-sch-urgent { font-weight: 600; color: #D0312D; } .ds-sch-mk { display: block; width: 26px; height: 18px; flex: none; margin-right: 8px; } .ds-sch-ph { font: 600 14px \"New York\", ui-serif, Georgia, serif; color: #4B2A8C; white-space: nowrap; } .ds-sch-mean { margin-left: 10px; min-width: 0; font-size: 12px; color: #5C4B88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-sch-sp { flex: 1; min-width: 8px; } .ds-sch-status { margin-right: 6px; font-size: 12px; color: #6A6283; white-space: nowrap; } .ds-sch-alarm { flex: none; }"
+    },
+    {
+      "name": "List Row",
+      "kind": "custom",
+      "refersTo": "list-row",
+      "description": "Danh sách cụm row in a native inset list: pen mark, serif phrase over faded-ink meaning, status on the right (red when due, 'quên N lần' in meta).",
+      "html": "<div class=\"ds-list\"><div class=\"ds-list-row\"><svg class=\"ds-list-mk\" viewBox=\"0 0 26 18\" width=\"26\" height=\"18\" fill=\"none\" stroke=\"#D0312D\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6.5 9.5 L11.2 14 L19.5 4\"/></svg><div class=\"ds-list-text\"><div class=\"ds-list-ph\">get on well with</div><div class=\"ds-list-mean\">hòa thuận, hợp với ai</div></div><div class=\"ds-list-side\"><div>ôn sau 2 ngày</div></div></div><div class=\"ds-list-row\"><svg class=\"ds-list-mk\" viewBox=\"0 0 26 18\" width=\"26\" height=\"18\" fill=\"none\" stroke=\"#D0312D\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8.5 7.8 L13 12 L17.5 8.4\"/></svg><div class=\"ds-list-text\"><div class=\"ds-list-ph\">deal with a complaint</div><div class=\"ds-list-mean\">xử lý, giải quyết một khiếu nại</div></div><div class=\"ds-list-side\"><div>học lại</div></div></div><div class=\"ds-list-row\"><svg class=\"ds-list-mk\" viewBox=\"0 0 26 18\" width=\"26\" height=\"18\" fill=\"none\" stroke=\"#D0312D\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"13\" cy=\"9\" r=\"6.5\" stroke-width=\"1.8\"/></svg><div class=\"ds-list-text\"><div class=\"ds-list-ph\">but i still enjoy it</div><div class=\"ds-list-mean\">nhưng tôi vẫn thích nó</div></div><div class=\"ds-list-side\"><div class=\"ds-list-red\">đến hạn</div><div class=\"ds-list-red\">quên ×1</div></div></div><div class=\"ds-list-row\"><span class=\"ds-list-mk ds-list-wait\">chờ</span><div class=\"ds-list-text\"><div class=\"ds-list-ph\">There's lots of</div><div class=\"ds-list-mean\">có nhiều (cái gì đó)</div></div><div class=\"ds-list-side\"><div>mới</div></div></div></div>",
+      "css": ".ds-list { width: 360px; background: #FBFAF5; padding: 4px 12px; font-family: -apple-system, BlinkMacSystemFont, \"SF Pro Text\", system-ui, sans-serif; } .ds-list-row { display: flex; align-items: center; gap: 8px; padding: 6px 4px; border-bottom: 1px solid rgba(0,0,0,0.08); } .ds-list-row:last-child { border-bottom: none; } .ds-list-mk { display: flex; align-items: center; justify-content: center; width: 26px; height: 18px; flex: none; } .ds-list-wait { font-size: 10.5px; font-weight: 600; color: #6A6283; } .ds-list-text { min-width: 0; } .ds-list-ph { font: 600 14px \"New York\", ui-serif, Georgia, serif; color: #4B2A8C; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-list-mean { margin-top: 2px; font-size: 12px; color: #5C4B88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-list-side { margin-left: auto; text-align: right; font-size: 11px; color: #6A6283; display: flex; flex-direction: column; gap: 2px; } .ds-list-red { color: #D0312D; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Vở ô li mực tím",
+    "overview": "Every surface is a page of a Vietnamese school notebook. The learner writes in purple ink; the app is the teacher holding a red pen. The note window is the exercise book: ruled blue lines, a thin red margin, and a red mark beside each phrase saying how well it is remembered. The reminder card is a single correction slip on ivory paper: a Vietnamese cue, a line to write on, and then a red tick or a red correction written over the mistake before the slip leaves on its own. The schedule reads like a class register (sổ đầu bài): one entry per day, a pen mark per review.\n\nDensity is low and quiet. A note is free text on ruled rows; a card holds one question; lists are one line per phrase with a mark in the margin. Status lives in marks and plain text counts (\"18 cụm · 1 đến hạn\"), never in badges, charts or colored chips. The red pen is scarce on purpose, so a red circle in the margin is impossible to miss.\n\nThe world is always light. Every window and card forces the light (Aqua) appearance, because purple ink is designed for paper.",
+    "keyCharacteristics": [
+      "Purple ink for everything the learner wrote, on every paper color.",
+      "Red pen only for marks, \"đến hạn\", and what is wrong.",
+      "System serif (New York) for what is studied; system sans for what the app says.",
+      "Ruled rows whose height is derived from the font size; a 44pt margin owned by the pen.",
+      "One ink-filled button per surface; every other control is a native macOS control.",
+      "Verdicts report right or wrong, then close themselves in seconds."
+    ],
+    "rules": [
+      {
+        "name": "The Red Pen Rule",
+        "body": "Red marks memory and mistakes: pen marks, due, wrong, forgot, errors. It is never decoration, never a heading, never a button fill, never a count other than due or forgotten.",
+        "section": "colors"
+      },
+      {
+        "name": "The Teacher's Tick Rule",
+        "body": "Correct is purple ink plus a red tick. There is no green and no yellow for right or close; \"Gần đúng\" is written in red like any correction.",
+        "section": "colors"
+      },
+      {
+        "name": "The Same Ink Rule",
+        "body": "Ink and ink-soft are identical on all six papers and on ivory. Never retint text per note color.",
+        "section": "colors"
+      },
+      {
+        "name": "The Always-Paper Rule",
+        "body": "Every surface forces the light appearance. There is no dark variant.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Hands Rule",
+        "body": "Serif is what is being studied: phrases, the recall cue, everything typed into a note. Sans is what the app says: times, counts, statuses, buttons. The only sans inside a note page is the pen's own words (\"mới\", \"chờ\", \"đến hạn\").",
+        "section": "typography"
+      },
+      {
+        "name": "The Plain Text Rule",
+        "body": "A note stays plain text in one font and one size. Meaning and tip coloring, due underlines and margin marks are drawn as temporary layout attributes; the saved text never changes.",
+        "section": "typography"
+      },
+      {
+        "name": "The Ruled Row Rule",
+        "body": "Note rows are always round(font size × 2.05) tall and every row sits on a 1px rule. Change the font size and the rules follow; never set a fixed row height.",
+        "section": "layout"
+      },
+      {
+        "name": "The Margin Belongs to the Pen Rule",
+        "body": "The 44pt gutter holds marks and nothing else, and it exists only when the note is being studied. Marks never enter the text column.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Sheet Rule",
+        "body": "If something needs to stand out, it gets a pen mark or ink weight, not a shadow, glow or raised tile.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do write every learner phrase in ink (#4B2A8C) and every meaning or tip in ink-soft (#5C4B88), whatever the paper color.",
+      "Do derive note row height as round(font size × 2.05) and draw a 1px rule under every row, continuing to the bottom of the window.",
+      "Do show memory state only through the pen-mark vocabulary, in the 44pt gutter or the 26×18pt list slot.",
+      "Do keep exactly one ink button per surface, as the default action.",
+      "Do write counts as plain text (\"18 cụm · 1 đến hạn\"), with only the due count in semibold red.",
+      "Do let a verdict close itself: 1.5 s when correct, 3.2 s otherwise, Enter or Esc closes it now.",
+      "Do force the light appearance on every new window or panel."
+    ],
+    "donts": [
+      "Don't add game-like devices: badges, streaks, points, levels, progress rings, confetti, sounds or celebration animations. The only verdict motion is the ink-in.",
+      "Don't turn the note into a table, grid, columns or form fields. It stays free text on ruled rows; marks are drawn beside it, never inserted into it.",
+      "Don't use emoji as icons or status. Chrome uses SF Symbols; status uses pen marks.",
+      "Don't build custom controls beyond the ink button and the ink field. Buttons, fields, menus, segmented pickers, lists and sheets are native macOS controls.",
+      "Don't use red for decoration, headings, links, button fills or neutral counts, and don't use green or yellow to mean right or close.",
+      "Don't add four-level grade buttons or statistics dashboards. Grading comes from what the learner typed; the only self-grade is \"Chưa nhớ\" / \"Nhớ\".",
+      "Don't put meta text on a note paper; note chrome and the \"chờ\" mark use ink and ink-soft.",
+      "Don't add custom shadows, glows or raised tiles; depth is the system window shadow and the card hairline."
+    ]
+  }
+}

@@ -47,6 +47,7 @@ final class ReminderCenter {
         }
         // Chạy một lần ngay để soạn thẻ AI cho cụm đang có.
         state.housekeeping()
+        state.reloadErrorLog(force: true)
         state.enrichPending()
     }
 
@@ -71,12 +72,14 @@ final class ReminderCenter {
         let now = Date()
         let s = state.settings
         state.housekeeping(now: now)
+        state.reloadErrorLog(now: now)
         state.enrichPending()
 
         let idle = Self.idleSeconds()
         if idle > Double(s.reminders.maxIdleMinutes) * 60 { activeSince = now }
 
-        let candidate = state.nextCandidate()
+        let pinned = state.pinnedDue(now: now)
+        let candidate = pinned ?? state.nextCandidate()
         let ctx = ReminderContext(
             now: now,
             lastPromptAt: state.data.runtime.lastPromptAt,
@@ -86,11 +89,12 @@ final class ReminderCenter {
             activeForSeconds: now.timeIntervalSince(activeSince),
             screenLocked: screenLocked,
             cardVisible: cards.isVisible,
-            hasCandidate: candidate != nil)
+            hasCandidate: candidate != nil,
+            pinnedDue: pinned != nil)
         let decision = ReminderPolicy.decide(ctx, s.reminders, calendar: s.calendar)
         if state.reminderDecision != decision { state.reminderDecision = decision }
         guard case .show = decision, let item = candidate else { return }
         state.recordPrompt(item, reminder: true)
-        cards.showReminder(itemID: item.id)
+        cards.showReminder(itemID: item.id, pinned: pinned != nil)
     }
 }

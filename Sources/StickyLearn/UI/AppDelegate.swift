@@ -252,9 +252,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
     @objc func showItems(_ sender: Any?) {
         if itemsWindow == nil {
-            let w = NSWindow(contentViewController: NSHostingController(rootView: ItemsView(state: state)))
+            let w = NSWindow(contentViewController: NSHostingController(rootView: ItemsView(state: state, onShowItem: { [weak self] in self?.cards.showItem($0) })))
             w.title = "Danh sách cụm"
             w.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+            w.titlebarAppearsTransparent = true
+            w.backgroundColor = Theme.paper
+            w.appearance = NSAppearance(named: .aqua)
             w.isReleasedWhenClosed = false
             w.setContentSize(NSSize(width: 860, height: 580))
             w.center()
@@ -270,10 +273,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
                 state: state,
                 onStudyNow: { [weak self] in self?.cards.startSession() },
                 onRemindNow: { [weak self] in self?.reminders.remindNow() },
-                onOpenSettings: { [weak self] in self?.showSettings(nil) })
+                onOpenSettings: { [weak self] in self?.showSettings(nil) },
+                onShowItem: { [weak self] in self?.cards.showItem($0) })
             let w = NSWindow(contentViewController: NSHostingController(rootView: view))
             w.title = "Lịch nhắc"
             w.styleMask = [.titled, .closable, .miniaturizable]
+            w.titlebarAppearsTransparent = true
+            w.backgroundColor = Theme.paper
+            w.appearance = NSAppearance(named: .aqua)
             w.isReleasedWhenClosed = false
             w.center()
             scheduleWindow = w

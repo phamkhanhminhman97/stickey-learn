@@ -9,6 +9,23 @@ struct ParsedEntry: Equatable {
     var key: String { TextTools.normalizeKey(front) }
 }
 
+/// Vai trò của từng dòng trong ghi chú, để cửa sổ ghi chú chấm bên lề và tô màu nghĩa.
+struct NoteLine: Equatable {
+    enum Kind: Equatable {
+        case blank
+        /// Dòng cụm cần học.
+        case entry(key: String)
+        /// Dòng thụt vào làm ví dụ cho dòng trên.
+        case example
+        /// Dòng chỉ có tiếng Việt: mẹo, ghi chú riêng, không đem ra nhắc.
+        case tip
+    }
+
+    var kind: Kind
+    /// Vị trí (UTF-16, tính từ đầu dòng) bắt đầu phần nghĩa sau dấu tách; nil khi dòng không có nghĩa.
+    var hintStart: Int?
+}
+
 /// Biến chữ trong sticky thành danh sách cụm cần học.
 /// Quy ước theo cách người dùng đang ghi: "cụm tiếng Anh <khoảng trắng dài / tab / - / :> nghĩa hoặc ghi chú".
 /// Dòng thụt vào không có nghĩa riêng là ví dụ của dòng trên; dòng chỉ có tiếng Việt bị bỏ qua.
@@ -42,6 +59,36 @@ enum NoteParser {
             out.append(ParsedEntry(front: front, hint: hint, examples: [], lineIndex: i))
         }
         return out
+    }
+
+    /// Mỗi dòng (tách theo "\n", cùng thứ tự với chữ trong ô soạn) đóng vai trò gì.
+    static func lines(_ text: String) -> [NoteLine] {
+        let entries = Dictionary(parse(text).map { ($0.lineIndex, $0) }, uniquingKeysWith: { a, _ in a })
+        return text.components(separatedBy: "\n").enumerated().map { i, raw in
+            let line = raw.hasSuffix("\r") ? String(raw.dropLast()) : raw
+            if let e = entries[i] {
+                return NoteLine(kind: .entry(key: e.key), hintStart: hintStart(line, front: e.front))
+            }
+            let body = stripMarker(splitIndent(line).1)
+            if body.isEmpty || isNoise(body) { return NoteLine(kind: .blank) }
+            return NoteLine(kind: TextTools.isLikelyVietnamese(body) ? .tip : .example)
+        }
+    }
+
+    /// Chỗ bắt đầu phần nghĩa: ngay sau dấu tách đầu tiên. Dòng ghi nghĩa trước cụm sau thì không tô.
+    private static func hintStart(_ line: String, front: String) -> Int? {
+        let body = stripMarker(splitIndent(line).1)
+        let (left, hint) = splitFrontHint(body)
+        guard hint != nil, left == front,
+              let first = line.firstIndex(where: { $0 != " " && $0 != "\t" }), first < line.endIndex else { return nil }
+        let from = line.index(after: first)
+        var best: Range<String.Index>?
+        for p in separatorPatterns {
+            guard let r = line.range(of: p, options: .regularExpression, range: from..<line.endIndex) else { continue }
+            if best == nil || r.lowerBound < best!.lowerBound { best = r }
+        }
+        guard let r = best else { return nil }
+        return line.utf16.distance(from: line.startIndex, to: r.upperBound)
     }
 
     /// Phân tích đúng một dòng (dùng khi người dùng đặt con trỏ ở một dòng và bấm giải thích).

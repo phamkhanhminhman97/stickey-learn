@@ -2,6 +2,8 @@ import SwiftUI
 
 struct ItemsView: View {
     @ObservedObject var state: AppState
+    var onShowItem: ((UUID) -> Void)?
+    @Local private var picking: PickTarget?
     @Local private var query = ""
     @Local private var filter = Filter.all
     @Local private var selection: UUID?
@@ -42,13 +44,14 @@ struct ItemsView: View {
         if !it.active { return "không còn trong ghi chú" }
         if it.suspended { return "tạm dừng" }
         let now = Date()
+        if let at = it.remindAt { return "hẹn " + state.reminderTimeText(at, now: now) }
         switch it.srs.phase {
         case .new: return "mới"
         case .learning, .relearning: return it.srs.due <= now ? "học lại · đến hạn" : "học lại"
         case .review:
             if it.srs.due <= now { return "đến hạn" }
             let days = max(1, Int(it.srs.due.timeIntervalSince(now) / 86400.0 + 0.5))
-            return "ôn sau \(days) ngày"
+            return (Mastery.isMastered(it, calendar: state.settings.calendar) ? "đã thuộc · " : "") + "ôn sau \(days) ngày"
         }
     }
 
@@ -74,7 +77,8 @@ struct ItemsView: View {
                     ForEach(filtered) { it in
                         row(it).tag(it.id)
                             .contextMenu {
-                                Button(it.suspended ? "Tiếp tục nhắc" : "Tạm dừng nhắc") { state.toggleSuspended(it.id) }
+                                RemindMenuItems(state: state, item: it, onShow: onShowItem) { picking = PickTarget(id: $0) }
+                                Divider()
                                 Button("Soạn lại thẻ AI") {
                                     Task { await state.generateCard(for: it.id, force: true) }
                                 }
@@ -82,40 +86,56 @@ struct ItemsView: View {
                     }
                 }
                 .listStyle(.inset)
+                .scrollContentBackground(.hidden)
+                .background(StickyStyle.paper)
             }
+            .background(StickyStyle.paper)
+            .environment(\.colorScheme, .light)
             .frame(minWidth: 320, idealWidth: 360)
             detail
                 .frame(minWidth: 360)
         }
         .frame(minWidth: 780, minHeight: 520)
         .sheet(isPresented: $showCoach) { coachSheet }
+        .sheet(item: $picking) { t in
+            RemindTimeSheet(state: state, itemID: t.id) { picking = nil }
+        }
     }
 
     private var summary: some View {
         let c = state.counts()
         return HStack(spacing: 12) {
-            Text("\(c.total) cụm").fontWeight(.medium)
-            Text("\(c.due) đến hạn")
+            Text("\(c.total) cụm").fontWeight(.semibold).foregroundColor(StickyStyle.ink)
+            if c.due > 0 { Text("\(c.due) đến hạn").fontWeight(.semibold).foregroundColor(StickyStyle.red) }
             Text("\(c.fresh) mới")
             Text("\(c.learned) đang nhớ")
             Spacer()
         }
-        .font(.caption)
-        .foregroundStyle(.secondary)
+        .font(.system(size: 12))
+        .foregroundColor(StickyStyle.meta)
+    }
+
+    private func mark(_ it: StudyItem) -> LineMark? {
+        guard Scheduler.isLive(it) else { return nil }
+        return NoteWindowController.mark(it, hidden: state.hiddenItemIDs.contains(it.id), now: Date(), calendar: state.settings.calendar)
     }
 
     private func row(_ it: StudyItem) -> some View {
-        HStack(alignment: .firstTextBaseline) {
+        HStack(alignment: .center, spacing: 8) {
+            PenMark(mark: mark(it))
             VStack(alignment: .leading, spacing: 2) {
-                Text(it.front).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                Text(it.displayMeaning ?? "chưa có nghĩa").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(it.front).font(StickyStyle.serif(14, weight: .semibold)).foregroundColor(StickyStyle.ink).lineLimit(1)
+                Text(it.displayMeaning ?? "chưa có nghĩa").font(.system(size: 12)).foregroundColor(StickyStyle.mute).lineLimit(1)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                Text(statusText(it)).font(.caption2).foregroundStyle(.secondary)
-                if it.srs.lapses > 0 { Text("quên ×\(it.srs.lapses)").font(.caption2).foregroundStyle(.orange) }
+                Text(statusText(it)).font(.system(size: 11))
+                    .foregroundColor(Scheduler.isDue(it, now: Date()) ? StickyStyle.red : StickyStyle.meta)
+                if it.srs.lapses > 0 { Text("quên \(it.srs.lapses) lần").font(.system(size: 11)).foregroundColor(StickyStyle.meta) }
             }
         }
+        .padding(.vertical, 2)
+        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
         .opacity(it.active && !it.suspended ? 1 : 0.55)
     }
 
@@ -124,27 +144,29 @@ struct ItemsView: View {
         if let id = selection, let it = state.item(id) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(it.front).font(.system(size: 22, weight: .semibold)).textSelection(.enabled)
-                        SpeakButton(text: it.front)
+                    HStack(alignment: .center, spacing: 6) {
+                        PenMark(mark: mark(it))
+                        Text(it.front).font(StickyStyle.serif(24, weight: .semibold)).foregroundColor(StickyStyle.ink).textSelection(.enabled)
                     }
-                    if let m = it.card?.meaningVI.nilIfEmpty { Text(m).font(.system(size: 15, weight: .medium)) }
-                    if let h = it.hint { Text("Bạn ghi: " + h).font(.caption).foregroundStyle(.secondary) }
+                    if let m = it.card?.meaningVI.nilIfEmpty {
+                        Text(m).font(.system(size: 15, weight: .medium)).foregroundColor(StickyStyle.ink)
+                    }
+                    if let h = it.hint { Text("Bạn ghi: " + h).font(.system(size: 12)).foregroundColor(StickyStyle.mute) }
                     Text(statusText(it) + " · đã ôn \(it.srs.reps) lần · quên \(it.srs.lapses) lần")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.system(size: 12)).foregroundColor(StickyStyle.meta)
                     if let card = it.card {
                         CardDetail(card: card)
-                        if let m = card.model { Text("Soạn bởi \(m)").font(.caption2).foregroundStyle(.tertiary) }
+                        if let m = card.model { Text("Soạn bởi \(m)").font(.caption2).foregroundColor(StickyStyle.meta) }
                     } else if state.generating.contains(it.id) {
                         HStack { ProgressView().controlSize(.small); Text("AI đang soạn…") }
                     } else {
-                        if let e = it.cardError { Text(e).font(.caption).foregroundStyle(.red) }
+                        if let e = it.cardError { Text(e).font(.caption).foregroundColor(StickyStyle.red) }
                         Button("Soạn thẻ AI") { Task { await state.generateCard(for: it.id, force: true) } }
                     }
                     HStack {
                         Button("Soạn lại thẻ AI") { Task { await state.generateCard(for: it.id, force: true) } }
                             .disabled(state.generating.contains(it.id))
-                        Button(it.suspended ? "Tiếp tục nhắc" : "Tạm dừng nhắc") { state.toggleSuspended(it.id) }
+                        RemindButton(state: state, item: it, onShow: onShowItem) { picking = PickTarget(id: $0) }
                     }
                 }
                 .padding(16)
@@ -155,10 +177,11 @@ struct ItemsView: View {
             .environment(\.colorScheme, .light)
         } else {
             VStack(spacing: 8) {
-                Image(systemName: "text.book.closed").font(.system(size: 30)).foregroundStyle(.secondary)
-                Text("Chọn một cụm để xem cách dùng").foregroundStyle(.secondary)
+                Image(systemName: "text.book.closed").font(.system(size: 30)).foregroundColor(StickyStyle.meta)
+                Text("Chọn một cụm để xem cách dùng").foregroundColor(StickyStyle.mute)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(StickyStyle.paper)
         }
     }
 
@@ -207,8 +230,6 @@ struct ItemsView: View {
                                 HStack(alignment: .top) {
                                     Text(l.speaker + ":").fontWeight(.medium)
                                     Text(l.text)
-                                    Spacer()
-                                    SpeakButton(text: l.text)
                                 }
                             }
                         }

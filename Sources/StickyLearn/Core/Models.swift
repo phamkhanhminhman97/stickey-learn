@@ -149,6 +149,9 @@ struct StudyItem: Codable, Identifiable, Equatable {
     var srs: SRSState
     var createdAt: Date
     var log: [ReviewLog]
+    /// Giờ người học tự hẹn cho cụm này: tới giờ là nhắc (không chờ khoảng cách, số lần mỗi ngày hay giờ nhắc);
+    /// trước giờ đó cụm không được nhắc tự động. Xoá khi thẻ đã hiện.
+    var remindAt: Date?
 
     init(front: String, hint: String?, examples: [String], noteID: UUID, now: Date) {
         id = UUID()
@@ -182,6 +185,7 @@ struct StudyItem: Codable, Identifiable, Equatable {
         createdAt = created
         srs = c.value(.srs, default: SRSState(now: created))
         log = c.value(.log, default: [ReviewLog]())
+        remindAt = try? c.decodeIfPresent(Date.self, forKey: .remindAt)
     }
 
     /// Nghĩa để hiện: ghi chú của người học, hoặc nghĩa AI nếu người học chưa ghi.
@@ -238,11 +242,20 @@ struct ReminderSettings: Codable, Equatable {
     var activeEndMinute = 22 * 60 + 45
     var maxPromptsPerDay = 8
     var maxNewPerDay = 3
+    /// Số cụm đang học cùng lúc (đã bắt đầu, chưa thuộc); cụm mới chỉ vào khi còn chỗ.
+    var maxActive = 8
     var maxIdleMinutes = 5
     var warmupSeconds = 120
     var autoDismissSeconds = 240
 
     init() {}
+
+    /// Số lần nhắc tối đa mỗi ngày mà giờ nhắc và khoảng cách cho phép (lần đầu đúng giờ bắt đầu, các lần sau cách nhau đủ khoảng).
+    var capacityPerDay: Int {
+        let span = activeEndMinute >= activeStartMinute ? activeEndMinute - activeStartMinute : 1440 - activeStartMinute + activeEndMinute
+        guard span > 0 else { return 0 }
+        return (span - 1) / max(1, intervalMinutes) + 1
+    }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -253,6 +266,7 @@ struct ReminderSettings: Codable, Equatable {
         activeEndMinute = c.value(.activeEndMinute, default: d.activeEndMinute)
         maxPromptsPerDay = c.value(.maxPromptsPerDay, default: d.maxPromptsPerDay)
         maxNewPerDay = c.value(.maxNewPerDay, default: d.maxNewPerDay)
+        maxActive = c.value(.maxActive, default: d.maxActive)
         maxIdleMinutes = c.value(.maxIdleMinutes, default: d.maxIdleMinutes)
         warmupSeconds = c.value(.warmupSeconds, default: d.warmupSeconds)
         autoDismissSeconds = c.value(.autoDismissSeconds, default: d.autoDismissSeconds)
@@ -261,13 +275,28 @@ struct ReminderSettings: Codable, Equatable {
 
 struct Settings: Codable, Equatable {
     static let defaultProfile = """
-    - Người học: người Việt, lập trình viên backend (5 năm), có hai con nhỏ, đang học thạc sĩ khoa học máy tính.
-    - Đọc tiếng Anh khá (khoảng B2); nghe yếu; nói và viết ở mức A2–B1.
-    - Lỗi hay gặp khi viết/nói: -s ngôi thứ ba và số nhiều, mạo từ a/an/the, giới từ in/on/at/to/for, thiếu "be", V-ing sau giới từ, quá khứ -ed. Khi nghe hay rụng chữ nhỏ ('s, 're, an, -s, n't).
-    - Mục tiêu: nghe nói giao tiếp hằng ngày trước, sau đó VSTEP B2 / IELTS.
-    - Không thích học thuộc và giải thích dài: ưu tiên ngắn, cụ thể, dùng được ngay.
-    - Chủ đề đời thường để đặt ví dụ: công việc lập trình, con nhỏ và trường học, vợ và gia đình, cà phê, siêu thị, cuối tuần, đi làm bằng xe máy, học toán.
+    - Người học: người Việt, lập trình viên backend, có vợ và hai con nhỏ, đi làm bằng xe máy; đang học thạc sĩ khoa học máy tính, muốn học tiến sĩ ở nước ngoài.
+    - ĐỌC tiếng Anh tốt; NGHE và NÓI yếu. Ngữ pháp CHỦ ĐỘNG chỉ ở mức A2: chắc hiện tại đơn, quá khứ đơn, tiếp diễn, hiện tại hoàn thành, tương lai đơn. Đừng gọi là "ngữ pháp B2".
+    - Đích: IELTS 5,5 (nhắm 6,0–6,5) và nói được trong phỏng vấn công việc, phỏng vấn học tiến sĩ.
+    - Lỗi lặp khi viết/nói: thiếu -s ngôi ba và số nhiều; mạo từ (dư a trước từ không đếm được hoặc số nhiều, rụng an); thiếu hoặc nhầm giới từ (for + V thay vì to + V, spend time on, on weekends); thiếu be; dư be hoặc to trước động từ gốc (I'm try to learning, want to buys); dùng have thay cho There is/are; sai thứ tự sở hữu (my near house → near my house, old his motorbike → his old motorbike); V-ing sau giới từ; nối hai câu chỉ bằng dấu phẩy; dịch sát tiếng Việt.
+    - Học theo CỤM ĐÓNG GÓI dính giới từ (depend on, focus on, spend time on, before going to bed) và KHUNG THAY RUỘT (allows [người] to [V], have enough [N]). Không dạy luật chia thì kiểu trắc nghiệm.
+    - Giải thích cực ngắn, kiểu "hai công tắc" (to + hành động, for + danh từ) hoặc ví dụ lập trình (spend(time, on=phone)). Mỗi lần chỉ nêu 1–2 nút lỗi quan trọng nhất, không giảng dồn nhiều luật.
+    - Khi chấm câu: chốt ĐÚNG hay CHƯA ĐÚNG trước; chỉ chỗ sai để người học tự sửa, câu đúng đưa sau; không khen suông.
+    - Ghét học thuộc và giải thích dài: ngắn, cụ thể, dùng được ngay.
+    - Chủ đề đời thường để đặt ví dụ: công việc lập trình, con nhỏ và trường học, vợ và gia đình, cà phê, siêu thị, cuối tuần, đi làm bằng xe máy, Đà Nẵng, thạc sĩ và nghiên cứu, học tiến sĩ.
     """
+
+    /// Hồ sơ mặc định của các bản trước: ai còn dùng nguyên bản cũ (chưa tự sửa) thì được chuyển sang hồ sơ mới.
+    static let legacyProfiles: [String] = [
+        """
+        - Người học: người Việt, lập trình viên backend (5 năm), có hai con nhỏ, đang học thạc sĩ khoa học máy tính.
+        - Đọc tiếng Anh khá (khoảng B2); nghe yếu; nói và viết ở mức A2–B1.
+        - Lỗi hay gặp khi viết/nói: -s ngôi thứ ba và số nhiều, mạo từ a/an/the, giới từ in/on/at/to/for, thiếu "be", V-ing sau giới từ, quá khứ -ed. Khi nghe hay rụng chữ nhỏ ('s, 're, an, -s, n't).
+        - Mục tiêu: nghe nói giao tiếp hằng ngày trước, sau đó VSTEP B2 / IELTS.
+        - Không thích học thuộc và giải thích dài: ưu tiên ngắn, cụ thể, dùng được ngay.
+        - Chủ đề đời thường để đặt ví dụ: công việc lập trình, con nhỏ và trường học, vợ và gia đình, cà phê, siêu thị, cuối tuần, đi làm bằng xe máy, học toán.
+        """,
+    ]
 
     var baseURL = "http://127.0.0.1:10100/v1"
     var model = "anthropic/claude-sonnet-5-5"
@@ -280,6 +309,10 @@ struct Settings: Codable, Equatable {
     var launchAtLogin = false
     var showInDock = true
     var defaultFontSize = 14.0
+    /// Không nhắc thẻ trùng lỗi đang chờ kiểm trong Sổ lỗi của NHAT-KY.md.
+    var hideErrorCards = true
+    /// Thư mục english chứa NHAT-KY.md; nil = thư mục mặc định nếu có, "" = không dùng.
+    var studyFolder: String?
 
     init() {}
 
@@ -291,11 +324,14 @@ struct Settings: Codable, Equatable {
         reasoningEffort = c.value(.reasoningEffort, default: d.reasoningEffort)
         aiEnabled = c.value(.aiEnabled, default: d.aiEnabled)
         reminders = c.value(.reminders, default: d.reminders)
-        profile = c.value(.profile, default: d.profile)
+        let savedProfile = c.value(.profile, default: d.profile)
+        profile = Settings.legacyProfiles.contains(savedProfile) ? d.profile : savedProfile
         timeZoneID = c.value(.timeZoneID, default: d.timeZoneID)
         launchAtLogin = c.value(.launchAtLogin, default: d.launchAtLogin)
         showInDock = c.value(.showInDock, default: d.showInDock)
         defaultFontSize = c.value(.defaultFontSize, default: d.defaultFontSize)
+        hideErrorCards = c.value(.hideErrorCards, default: d.hideErrorCards)
+        studyFolder = try? c.decodeIfPresent(String.self, forKey: .studyFolder)
     }
 
     var timeZone: TimeZone {

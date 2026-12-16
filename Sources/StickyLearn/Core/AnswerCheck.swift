@@ -9,6 +9,8 @@ enum AnswerCheck {
         var text: String
         /// Ở dòng người học gõ: chữ thừa hoặc sai. Ở dòng đáp án: chữ bị thiếu hoặc gõ sai.
         var wrong: Bool
+        /// Lỗi chữ nhỏ: mạo từ, giới từ, -s, 's, n't... (chỗ tai hay rụng nhất).
+        var small = false
     }
 
     struct Result: Equatable {
@@ -59,6 +61,14 @@ enum AnswerCheck {
         return parts.isEmpty ? [target] : parts
     }
 
+    /// Đáp án của thẻ gõ cụm: cụm người học ghi trong ghi chú. Thẻ AI ghi khác đi (đổi thì, sửa lỗi) thì gõ theo thẻ cũng đúng.
+    /// Chưa gõ gì thì chỉ đưa cụm trong ghi chú, để kết quả hiện lại đúng chữ người học ghi.
+    static func target(front: String, cardPhrase: String?, typed: String) -> String {
+        guard let p = cardPhrase?.trimmingCharacters(in: .whitespaces), !p.isEmpty, !words(typed).isEmpty,
+              TextTools.normalizeKey(p) != TextTools.normalizeKey(front) else { return front }
+        return front + " / " + p
+    }
+
     static func check(typed: String, target: String) -> Result {
         let results = alternatives(target).map { checkOne(typed: typed, target: $0) }
         return results.min { rank($0) < rank($1) } ?? checkOne(typed: typed, target: target)
@@ -90,6 +100,7 @@ enum AnswerCheck {
             }
         }
         var tWrong = Array(repeating: false, count: t.count), uWrong = Array(repeating: false, count: u.count)
+        var tSmall = tWrong, uSmall = uWrong
         var small = 0, big = 0
         var missing: [Int] = [], extra: [Int] = []
 
@@ -97,10 +108,18 @@ enum AnswerCheck {
             // Một chữ thiếu đứng cạnh một chữ thừa là một chữ gõ sai (take → takes).
             let pairs = min(missing.count, extra.count)
             for k in 0..<pairs {
-                if isSmallSwap(tk[missing[k]], uk[extra[k]]) { small += 1 } else { big += 1 }
+                if isSmallSwap(tk[missing[k]], uk[extra[k]]) {
+                    small += 1
+                    tSmall[missing[k]] = true
+                    uSmall[extra[k]] = true
+                } else { big += 1 }
             }
-            for k in pairs..<missing.count { if smallWords.contains(tk[missing[k]]) { small += 1 } else { big += 1 } }
-            for k in pairs..<extra.count { if smallWords.contains(uk[extra[k]]) { small += 1 } else { big += 1 } }
+            for k in pairs..<missing.count {
+                if smallWords.contains(tk[missing[k]]) { small += 1; tSmall[missing[k]] = true } else { big += 1 }
+            }
+            for k in pairs..<extra.count {
+                if smallWords.contains(uk[extra[k]]) { small += 1; uSmall[extra[k]] = true } else { big += 1 }
+            }
             missing.removeAll()
             extra.removeAll()
         }
@@ -120,8 +139,8 @@ enum AnswerCheck {
 
         let verdict: Verdict = big == 0 && small > 0 && small <= 2 ? .close : (big == 0 && small == 0 ? .correct : .wrong)
         return Result(verdict: verdict,
-                      typed: zip(u, uWrong).map { Token(text: $0, wrong: $1) },
-                      target: zip(t, tWrong).map { Token(text: $0, wrong: $1) })
+                      typed: u.indices.map { Token(text: u[$0], wrong: uWrong[$0], small: uSmall[$0]) },
+                      target: t.indices.map { Token(text: t[$0], wrong: tWrong[$0], small: tSmall[$0]) })
     }
 
     private static func isSmallSwap(_ a: String, _ b: String) -> Bool {

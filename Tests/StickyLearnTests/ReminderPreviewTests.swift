@@ -48,6 +48,15 @@ struct ReminderPreviewTests {
         #expect(preview([a], now: date(2026, 11, 29, 21, 4), last: nil, s: off).isEmpty)
     }
 
+    @Test func noNewPhraseWhileTheActiveListIsFull() {
+        let fresh = makeItem("bustling", created: date(2026, 11, 29, 9))
+        let due = makeItem("It depends.", phase: .learning, due: date(2026, 11, 29, 20, 0))
+        let slots = ReminderPreview.upcoming(items: [fresh, due], now: date(2026, 11, 29, 21, 4), lastPromptAt: nil, promptsToday: 0,
+                                             newPromptsToday: 0, pausedUntil: nil, cooldown: [:], settings: settings,
+                                             calendar: vnCalendar, activeSlots: 0)
+        #expect(slots.map { $0.itemID } == [due.id])
+    }
+
     @Test func newPhrasesOverTheDailyBudgetWaitForTomorrow() {
         let fresh = makeItem("bustling", created: date(2026, 11, 29, 9))
         let slots = preview([fresh], now: date(2026, 11, 29, 21, 4), last: nil, newPrompts: 3)
